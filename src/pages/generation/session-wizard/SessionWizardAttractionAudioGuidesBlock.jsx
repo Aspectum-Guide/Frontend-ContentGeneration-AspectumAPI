@@ -7,6 +7,7 @@ import { WizardActionFooter as WizardGenerationActionFooter } from '@aspectum/ad
 import AiGenerationQualitySettings from '../../../components/generation/AiGenerationQualitySettings.jsx';
 
 import { getAttrName, normalizeId } from './sessionWizardShared.jsx';
+import { getAudioGuideLangsWithoutChapterText } from './audioGuideChapterText';
 
 const getAttractionDisplayName = (attraction) => {
   if (!attraction) return 'Без названия';
@@ -779,6 +780,8 @@ export default function SessionWizardAttractionAudioGuidesBlock({
   const [planImportConfirmOpen, setPlanImportConfirmOpen] = useState(false);
   // Провайдер для расстановки ударений: '' = по настройке AI_PROVIDER
   const [stressProvider, setStressProvider] = useState('');
+  // Список гидов: показать только гиды со звуком без текста глав
+  const [onlyWithoutChapterText, setOnlyWithoutChapterText] = useState(false);
 
   const itemTextModalGenerating = Boolean(
     audioGuideItemTextGenerateItemId &&
@@ -813,6 +816,14 @@ export default function SessionWizardAttractionAudioGuidesBlock({
   };
 
   if (!currentAttractionAudioGuide) {
+    const guidesWithoutChapterText = attractionAudioGuides.filter(
+      (guide) => getAudioGuideLangsWithoutChapterText(guide).length > 0,
+    );
+    const visibleGuides =
+      onlyWithoutChapterText && guidesWithoutChapterText.length
+        ? guidesWithoutChapterText
+        : attractionAudioGuides;
+
     return (
       <section className="space-y-4">
         <SectionHeader title="Аудиогид к достопримечательности" description="Загружайте мультиязычные аудиогиды к достопримечательностям." actions={<Button
@@ -835,7 +846,28 @@ export default function SessionWizardAttractionAudioGuidesBlock({
           />
         ) : (
           <div className="space-y-2">
-            {attractionAudioGuides.map((guide, idx) => (
+            {guidesWithoutChapterText.length ? (
+              <Alert tone="warning" className="text-xs flex flex-wrap items-center gap-2">
+                <span>
+                  Звук без текста глав: {guidesWithoutChapterText.length} из{' '}
+                  {attractionAudioGuides.length} гидов. Такие дорожки не публикуются —
+                  переозвучьте их по главам.
+                </span>
+                <Button
+                  type="button"
+                  variant="soft"
+                  size="sm"
+                  aria-pressed={onlyWithoutChapterText}
+                  onClick={() => setOnlyWithoutChapterText((value) => !value)}
+                >
+                  {onlyWithoutChapterText ? 'Показать все' : 'Показать только их'}
+                </Button>
+              </Alert>
+            ) : null}
+            {visibleGuides.map((guide) => {
+              const idx = attractionAudioGuides.indexOf(guide);
+              const langsWithoutText = getAudioGuideLangsWithoutChapterText(guide);
+              return (
               <div
                 key={guide.id}
                 onClick={() => onOpenAttractionAudioGuideDetail?.(guide.id)}
@@ -858,6 +890,11 @@ export default function SessionWizardAttractionAudioGuidesBlock({
                         attractions
                       )}
                     </div>
+                    {langsWithoutText.length ? (
+                      <div className="text-xs text-amber-700">
+                        Нет текста глав: {langsWithoutText.join(', ')}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
 
@@ -865,7 +902,8 @@ export default function SessionWizardAttractionAudioGuidesBlock({
                   Открыть →
                 </span>
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -1611,6 +1649,15 @@ export default function SessionWizardAttractionAudioGuidesBlock({
               disabled={generatingAudioGuideTrack}
             />
 
+            {hasTrackAudio && currentLocale.track?.chapter_text_issue ? (
+              <Alert tone="warning" className="text-xs">
+                Нет текста глав: {currentLocale.track.chapter_text_issue.message}. Эту
+                дорожку не опубликуем — на сайте и в приложении её звук остался бы без
+                расшифровки. Нажмите «Перегенерировать аудиофайл»: озвучка по главам
+                сохранит и звук, и текст.
+              </Alert>
+            ) : null}
+
             {hasTrackAudio ? (
               <AttractionAudioTrackPreview
                 trackAudioId={trackAudioId}
@@ -1688,6 +1735,10 @@ export default function SessionWizardAttractionAudioGuidesBlock({
               Альтернатива генерации: загрузите готовый mp3.
             </p>
           )}
+          <p className="text-xs text-amber-700">
+            У файла с диска нет текста глав, поэтому его не опубликуем: для сайта и
+            приложения нужна озвучка по главам.
+          </p>
 
           <div className="flex flex-wrap items-center gap-2">
             <FileButton

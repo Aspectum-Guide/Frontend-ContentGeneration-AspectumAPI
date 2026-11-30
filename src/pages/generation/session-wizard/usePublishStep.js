@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react';
 import { sessionsAPI } from '../../../api/generation';
 import { trackEvent } from '../../../utils/analytics';
 import { parseApiError } from '../../../utils/apiError';
+import { formatAudioWithoutTextLines } from './audioGuideChapterText';
 
 export default function usePublishStep(ctx) {
   const {
@@ -67,6 +68,9 @@ export default function usePublishStep(ctx) {
       // Предварительная проверка конфликтов: город с таким названием уже
       // существует — публикация обновит/объединит его данные.
       let conflictLines = [];
+      // Дорожки со звуком, но без текста глав: сервер их не выпустит, пока их
+      // не переозвучат по главам. Публиковать остальное — только с согласия.
+      let audioWithoutText = [];
       try {
         const chk = await sessionsAPI.checkConflicts(sessionId);
         const conflicts = chk?.data?.conflicts || [];
@@ -74,14 +78,25 @@ export default function usePublishStep(ctx) {
           const label = c?.city_name_en || c?.existing_city_id || 'город';
           return `• «${label}» уже существует — данные будут объединены с существующим городом`;
         });
+        audioWithoutText = Array.isArray(chk?.data?.audio_without_text)
+          ? chk.data.audio_without_text
+          : [];
       } catch {
-        // Проверка недоступна — публикацию не блокируем.
+        // Проверка недоступна — публикацию не блокируем: сервер сам откажет,
+        // если найдёт звук без текста глав.
       }
 
       const baseMessage = 'Опубликовать всю сессию? Данные будут записаны в основную базу.';
-      const message = conflictLines.length
+      let message = conflictLines.length
         ? `${baseMessage}\n\nВнимание, найдены пересечения:\n${conflictLines.join('\n')}`
         : baseMessage;
+      if (audioWithoutText.length) {
+        message +=
+          `\n\nЗвук без текста глав — ${audioWithoutText.length} дорожк(и/а). ` +
+          'Их НЕ опубликуем (на сайте и в приложении останется прежняя версия), ' +
+          'пока не переозвучите их по главам:\n' +
+          formatAudioWithoutTextLines(audioWithoutText).join('\n');
+      }
 
       if (!(await confirm({
         title: 'Публикация сессии',
@@ -97,8 +112,14 @@ export default function usePublishStep(ctx) {
         await flushDirtyDraftEditorsRef.current();
       }
 
-      const res = await sessionsAPI.publish(sessionId);
+      const res = await sessionsAPI.publish(
+        sessionId,
+        audioWithoutText.length ? { skip_audio_without_text: true } : {},
+      );
       const published = res?.data;
+      const heldAudio = Array.isArray(published?.audio_tracks_held_without_text)
+        ? published.audio_tracks_held_without_text
+        : [];
 
       if (
         published &&
@@ -139,7 +160,15 @@ export default function usePublishStep(ctx) {
           : null,
       });
 
-      showNote(published?.message || 'Сессия опубликована', 'success');
+      if (heldAudio.length) {
+        showNote(
+          `Сессия опубликована, но ${heldAudio.length} дорожк(и/а) со звуком без текста глав ` +
+            'не выпущены. Переозвучьте их по главам (в аудиогиде — пометка «нет текста глав»).',
+          'warning',
+        );
+      } else {
+        showNote(published?.message || 'Сессия опубликована', 'success');
+      }
     } catch (err) {
       trackEvent('publish_session_fail', {
         sessionId: String(sessionId),

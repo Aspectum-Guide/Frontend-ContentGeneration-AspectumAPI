@@ -39,7 +39,8 @@ export const sessionsAPI = {
   closeAll: () => apiClient.post(`${BASE}/sessions/close-all-my-active/`, {}).then(refreshSidebar),
   forceClose: (sessionId) => apiClient.post(`${BASE}/sessions/${sessionId}/force-close/`, {}).then(refreshSidebar),
   delete: (sessionId) => apiClient.delete(`${BASE}/sessions/${sessionId}/delete/`).then(refreshSidebar),
-  publish: (sessionId) => apiClient.post(`${BASE}/sessions/${sessionId}/publish/`, {}).then(refreshSidebar),
+  // data.skip_audio_without_text: опубликовать, не выпуская дорожки со звуком без текста глав
+  publish: (sessionId, data = {}) => apiClient.post(`${BASE}/sessions/${sessionId}/publish/`, data).then(refreshSidebar),
   translate: (sessionId, data = {}) => apiClient.post(`${BASE}/sessions/${sessionId}/translate/`, data),
   // Бэкенд принимает только POST (тело: {close_batch?: boolean})
   checkConflicts: (sessionId, data = {}) =>

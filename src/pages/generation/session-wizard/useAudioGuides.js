@@ -132,6 +132,8 @@ const normalizeAudioGuideTracks = (tracks) => {
         : Array.isArray(track.chapters)
           ? track.chapters
           : [],
+      // Сервер: звук есть, а текста глав нет (или не у всех) — {code, message, chapters}
+      chapter_text_issue: track.chapter_text_issue ?? null,
     };
   });
 
@@ -365,6 +367,7 @@ const mergeAudioGuideTrackFromTtsResponse = (guide, lang, data) => {
         duration_seconds: durationSeconds,
         chapters,
         chapter_timings: chapters,
+        chapter_text_issue: track?.chapter_text_issue ?? null,
         tts_provider: tts.provider ?? track.tts_provider ?? '',
         tts_voice_id: tts.voice_id ?? track.tts_voice_id ?? '',
         tts_model_id: tts.model_id ?? track.tts_model_id ?? '',
@@ -1231,6 +1234,7 @@ export function useAudioGuides({
             : Array.isArray(trackRaw.chapters)
               ? trackRaw.chapters
               : [],
+          chapter_text_issue: trackRaw.chapter_text_issue ?? null,
         },
       };
 
