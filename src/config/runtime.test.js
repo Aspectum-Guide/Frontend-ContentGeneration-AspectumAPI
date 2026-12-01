@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { resolveNavScope } from './nav';
+import { getNavGroups, resolveNavScope } from './nav';
+import { isRuContour } from './runtime';
 import { explicitAppMode } from '../mode/appMode';
 
 describe('runtime app-config', () => {
@@ -25,5 +26,22 @@ describe('runtime app-config', () => {
     window.__APP_CONFIG__ = { appMode: 'admin' };
     expect(explicitAppMode({ VITE_APP_MODE: 'studio' })).toBe('studio');
     expect(explicitAppMode({})).toBeNull();
+  });
+
+  it('detects the RU contour and honours explicit configuration', () => {
+    expect(isRuContour({}, 'admin.aspectum-guide.ru')).toBe(true);
+    expect(isRuContour({}, 'admin.aspectum-guide.com')).toBe(false);
+    expect(isRuContour({ contour: 'global' }, 'admin.aspectum-guide.ru')).toBe(false);
+    expect(isRuContour({ contour: 'ru' }, 'localhost')).toBe(true);
+  });
+
+  it('hides Apple codes in RU navigation while retaining ordinary codes', () => {
+    window.__APP_CONFIG__ = { contour: 'ru' };
+    let paths = getNavGroups('catalog').flatMap((group) => group.items.map((item) => item.to));
+    expect(paths).not.toContain('/catalog/apple-codes');
+    expect(paths).toContain('/catalog/activation-codes');
+    window.__APP_CONFIG__ = { contour: 'global' };
+    paths = getNavGroups('catalog').flatMap((group) => group.items.map((item) => item.to));
+    expect(paths).toContain('/catalog/apple-codes');
   });
 });

@@ -7,3 +7,10 @@ export function runtimeConfig() {
     return {};
   }
 }
+
+/** Runtime contour takes precedence; the RU domain is the fallback for older deployments. */
+export function isRuContour(config = runtimeConfig(), hostname = typeof window !== 'undefined' ? window.location.hostname : '') {
+  const contour = String(config.contour || import.meta.env?.VITE_APP_CONTOUR || '').trim().toLowerCase();
+  if (contour) return contour === 'ru';
+  return hostname === 'aspectum-guide.ru' || hostname.endsWith('.aspectum-guide.ru');
+}

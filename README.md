@@ -56,6 +56,7 @@ npm run test:watch
 | `VITE_NAV_SCOPE` | нет | `studio` \| `catalog` — скоуп сборки (см. «Два продукта»); пусто = всё меню. Выставляется скриптами `build:studio`/`build:catalog` |
 | `VITE_API_URL` | нет | Адрес backend API для локальной разработки. В production оставлять пустым: запросы идут на same-origin `/api/v1`. |
 | `VITE_API_PROXY_TARGET` | нет (только dev) | Куда проксирует Vite dev-сервер `/api/*`; по умолчанию `http://localhost:8443` |
+| `VITE_APP_CONTOUR` | нет | `ru` или `global`; для Docker вместо этого можно задать runtime-переменную `APP_CONTOUR`. Если контур не задан, домен `aspectum-guide.ru` и его поддомены считаются RU. В RU раздел «Коды Apple» скрыт. |
 | `VITE_SENTRY_DSN` | нет | DSN проекта Sentry; если не задан — crash reporting не инициализируется |
 
 `.env` в `.gitignore` — не коммитить реальные значения, ориентир — `.env.example`.

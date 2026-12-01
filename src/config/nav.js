@@ -5,7 +5,7 @@ import {
   MapPin, MapPinOff, MessageSquareText, Mic, ScrollText, SlidersHorizontal, Smartphone, Sparkles,
   Table, Tags, Ticket, UserCheck, UserCog, Users, Handshake,
 } from 'lucide-react';
-import { runtimeConfig } from './runtime';
+import { isRuContour, runtimeConfig } from './runtime';
 
 /**
  * Single source of truth for the admin navigation and page titles.
@@ -119,8 +119,9 @@ export function resolveNavScope(value = runtimeConfig().navScope || import.meta.
 }
 
 export function getNavGroups(scope = resolveNavScope()) {
-  if (scope === 'all') return NAV_GROUPS;
-  return NAV_GROUPS.filter((group) => group.scopes.includes(scope));
+  const groups = scope === 'all' ? NAV_GROUPS : NAV_GROUPS.filter((group) => group.scopes.includes(scope));
+  if (!isRuContour()) return groups;
+  return groups.map((group) => ({ ...group, items: group.items.filter((item) => item.to !== '/catalog/apple-codes') }));
 }
 
 // An item is active on its own path or any sub-path, except that "Ивенты" must not
