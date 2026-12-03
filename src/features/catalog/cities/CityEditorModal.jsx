@@ -417,6 +417,40 @@ export default function CityEditorModal({
                 </Field>
 
                 <Field
+                  label="Интерактивные локации на карте"
+                  hint="С какого приближения карта приложения показывает ВСЕ ИЛ города. Дальше видны только те, что помещаются между местами. Где ИЛ стоят тесно (Рим) — ближе к 15–16, где далеко друг от друга (Петербург) — меньше, 12–13."
+                >
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="range"
+                      min={10}
+                      max={18}
+                      step={0.25}
+                      value={city?.il_full_zoom ?? 15}
+                      aria-label="С какого приближения видны все ИЛ"
+                      onChange={(e) => setCity((p) => ({ ...p, il_full_zoom: Number(e.target.value) }))}
+                      className="w-64 accent-aspectum-primary"
+                    />
+                    <span className="text-sm font-semibold text-aspectum-text-strong tabular-nums">
+                      {city?.il_full_zoom != null ? `зум ${city.il_full_zoom}` : 'зум 15 (по умолчанию)'}
+                    </span>
+                    {city?.il_full_zoom != null && (
+                      <button
+                        type="button"
+                        className="text-xs text-aspectum-text-muted underline"
+                        onClick={() => setCity((p) => ({ ...p, il_full_zoom: null }))}
+                      >
+                        сбросить
+                      </button>
+                    )}
+                  </div>
+                  <div className="mt-1 flex w-64 justify-between text-[11px] text-aspectum-text-disabled">
+                    <span>10 · весь город</span>
+                    <span>18 · здание</span>
+                  </div>
+                </Field>
+
+                <Field
                   label="Родительский город (Спец. гид)"
                   hint="Если выбрано — этот город скрыт с карты и из «ближайших городов»/«ближайших эвентов», но показывается в блоке «Гиды от партнеров» на странице выбранного родительского города."
                 >

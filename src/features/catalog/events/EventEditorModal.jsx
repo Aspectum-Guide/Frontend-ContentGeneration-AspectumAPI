@@ -325,6 +325,24 @@ export default function EventEditorModal({
                   </div>
                 </Field>
 
+                <Field label="На карте">
+                  <div className="flex items-center h-full pt-1">
+                    <FormLabel  layout="row" interactive unselectable>
+                      <Switch
+                        checked={!!event?.is_medium}
+                        aria-label="Средняя локация"
+                        onChange={(next) => setEvent((p) => ({ ...p, is_medium: next }))}
+                      />
+                      <span className="text-sm text-aspectum-text-strong">
+                        {event?.is_medium ? 'Средняя локация (фото поменьше)' : 'Основная локация'}
+                      </span>
+                    </FormLabel>
+                  </div>
+                  <p className="mt-1 text-xs text-aspectum-text-disabled">
+                    Средняя — та же страница места, но на карте приложения фото меньше и с подписью, без кластеров.
+                  </p>
+                </Field>
+
                 <div className="col-span-2">
                 <Field label="Адрес начала тура">
                   <TextInput

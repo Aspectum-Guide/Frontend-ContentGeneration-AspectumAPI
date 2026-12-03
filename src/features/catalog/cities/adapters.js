@@ -12,6 +12,7 @@ export function createEmptyCity() {
     image_copyright: '',
     is_show: true,
     parent_city: '',
+    il_full_zoom: null,
     author_ids: [],
     iap_sku: '',
     iap_price_usd: '',
@@ -41,6 +42,7 @@ export function fromApiCity(row) {
     image_copyright: row.image_copyright ?? '',
     is_show: row.is_show ?? true,
     parent_city: row.parent_city ? String(row.parent_city) : '',
+    il_full_zoom: row.il_full_zoom ?? null,
     author_ids: Array.isArray(row.author_ids) ? row.author_ids.map(String) : [],
     iap_sku: row.iap_sku ?? '',
     iap_price_usd: row.iap_price_usd ?? '',
@@ -67,6 +69,7 @@ export function mergeCityRowWithApiDetail(row, detail) {
     city_filter_ids: (d.city_filter_ids || base.city_filter_ids || []).map(String),
     is_show: d.is_show ?? base.is_show ?? true,
     parent_city: d.parent_city != null ? String(d.parent_city) : (base.parent_city ?? ''),
+    il_full_zoom: d.il_full_zoom ?? base.il_full_zoom ?? null,
     author_ids: (d.author_ids || base.author_ids || []).map(String),
     iap_sku: d.iap_sku ?? base.iap_sku ?? '',
     iap_price_usd: d.iap_price_usd ?? base.iap_price_usd ?? '',
@@ -94,6 +97,11 @@ export function toApiCityUpdatePayload(city) {
   if (city?.image_id !== undefined) payload.image_id = city.image_id;
   if (city?.image_copyright !== undefined) payload.image_copyright = city.image_copyright;
   if (city?.iap_sku !== undefined) payload.iap_sku = city.iap_sku;
+  if (city?.il_full_zoom !== undefined) {
+    payload.il_full_zoom = city.il_full_zoom === '' || city.il_full_zoom == null
+      ? null
+      : Number(city.il_full_zoom);
+  }
   if (city?.iap_price_usd !== '' && city?.iap_price_usd != null) payload.iap_price_usd = city.iap_price_usd;
 
   return payload;
