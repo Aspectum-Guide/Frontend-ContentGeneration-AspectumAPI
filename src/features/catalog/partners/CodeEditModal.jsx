@@ -11,9 +11,9 @@ import TypeSelect from './TypeSelect';
 // Дата для поля «Действует до» в часовом поясе браузера — как в таблице кодов.
 const isoToLocalDate = (iso) => formatIsoForInput(iso).slice(0, 10);
 
-const SELECT_CLASS = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none';
-const BUTTON = 'px-3 py-2 text-sm font-medium rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50';
-const PRIMARY = 'px-3 py-2 text-sm font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50';
+const SELECT_CLASS = 'w-full px-3 py-2 border border-aspectum-border rounded-lg text-sm focus:ring-2 focus:ring-aspectum-focus outline-none';
+const BUTTON = 'px-3 py-2 text-sm font-medium rounded-lg border border-aspectum-border bg-aspectum-surface hover:bg-aspectum-surface-muted disabled:opacity-50';
+const PRIMARY = 'px-3 py-2 text-sm font-medium rounded-lg bg-aspectum-primary text-aspectum-on-accent hover:bg-aspectum-primary-hover disabled:opacity-50';
 
 /** Найти полную запись кода (с id) по его тексту — список кабинета id не отдаёт. */
 export async function findCodeRecord(partnerId, codeText) {
@@ -98,7 +98,7 @@ export default function CodeEditModal({ partnerId, codeText, types, onClose, onS
   return (
     <Modal open={!!codeText} onClose={onClose} title={`Код ${codeText || ''}`} size="lg">
       <FormErrorAlert message={error} />
-      {!form && !error ? <p className="text-sm text-gray-500">Загружаем…</p> : null}
+      {!form && !error ? <p className="text-sm text-aspectum-text-subtle">Загружаем…</p> : null}
       {form ? (
         <form onSubmit={save} className="space-y-3">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -118,7 +118,7 @@ export default function CodeEditModal({ partnerId, codeText, types, onClose, onS
           <Field label="Описание">
             <TextInput value={form.description} maxLength={500} onChange={set('description')} />
           </Field>
-          <label className="flex items-center gap-2 text-sm text-gray-700">
+          <label className="flex items-center gap-2 text-sm text-aspectum-text-subtle">
             <input
               type="checkbox"
               checked={form.is_active}

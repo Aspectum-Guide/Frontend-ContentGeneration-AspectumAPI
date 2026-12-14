@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { getNavGroups, resolveNavScope } from './nav';
-import { isRuContour } from './runtime';
+import { hasPartnerQrLinks, isRuContour } from './runtime';
 import { explicitAppMode } from '../mode/appMode';
 
 describe('runtime app-config', () => {
@@ -33,6 +33,13 @@ describe('runtime app-config', () => {
     expect(isRuContour({}, 'admin.aspectum-guide.com')).toBe(false);
     expect(isRuContour({ contour: 'global' }, 'admin.aspectum-guide.ru')).toBe(false);
     expect(isRuContour({ contour: 'ru' }, 'localhost')).toBe(true);
+  });
+
+  it('keeps partner QR links on dev3 by default and allows a runtime override', () => {
+    expect(hasPartnerQrLinks({}, 'admin.dev3.aspectum-guide.ru')).toBe(true);
+    expect(hasPartnerQrLinks({}, 'new.studio.aspectum-guide.com')).toBe(false);
+    expect(hasPartnerQrLinks({ partnerQrLinks: false }, 'admin.dev3.aspectum-guide.ru')).toBe(false);
+    expect(hasPartnerQrLinks({ partnerQrLinks: true }, 'new.studio.aspectum-guide.com')).toBe(true);
   });
 
   it('hides Apple codes in RU navigation while retaining ordinary codes', () => {

@@ -16,6 +16,10 @@ export const partnersAdminAPI = {
   events: (id) => apiClient.get(`/partners/admin/partners/${id}/events/`),
   addEvent: (id, eventId) => apiClient.post(`/partners/admin/partners/${id}/events/`, { event: eventId }),
   removeEvent: (id, eventId) => apiClient.delete(`/partners/admin/partners/${id}/events/${eventId}/`),
+  // QR-ссылки стоек (/q/<код>): список с переходами и клиентами (?from&to), создать, подпись/вкл-выкл.
+  links: (id, params) => apiClient.get(`/partners/admin/partners/${id}/links/`, { params }),
+  createLink: (id, data) => apiClient.post(`/partners/admin/partners/${id}/links/`, data),
+  updateLink: (id, linkId, data) => apiClient.patch(`/partners/admin/partners/${id}/links/${linkId}/`, data),
   ledger: (id) => apiClient.get(`/partners/admin/partners/${id}/ledger/`),
   addAdjustment: (id, data) => apiClient.post(`/partners/admin/partners/${id}/adjustments/`, data),
   syncRuns: () => apiClient.get('/partners/admin/ledger/sync/'),
@@ -30,6 +34,12 @@ export const partnerReportsAPI = {
   // QR ссылки активации кода партнёра: type 'svg' (печать) или 'png'.
   codeQr: (id, code, type = 'png', download = false) =>
     apiClient.get(`/partners/${id}/codes/${encodeURIComponent(code)}/qr/`, {
+      params: { type, ...(download ? { download: 1 } : {}) },
+      responseType: 'blob',
+    }),
+  // QR ссылки стойки: адрес заглавными (HTTPS://ASPECTUM-GUIDE.COM/Q/<КОД>).
+  linkQr: (id, code, type = 'png', download = false) =>
+    apiClient.get(`/partners/${id}/links/${encodeURIComponent(code)}/qr/`, {
       params: { type, ...(download ? { download: 1 } : {}) },
       responseType: 'blob',
     }),

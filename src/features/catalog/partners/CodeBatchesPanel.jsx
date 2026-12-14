@@ -6,7 +6,7 @@ import { downloadBatchXlsx } from './batchDownload';
 import { formatDate } from './partnerFormat';
 import { PARTNER_LANGS } from './partnerLangs';
 
-const SMALL_BUTTON = 'px-2.5 py-1 text-xs font-medium rounded-md border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50';
+const SMALL_BUTTON = 'px-2.5 py-1 text-xs font-medium rounded-md border border-aspectum-border bg-aspectum-surface hover:bg-aspectum-surface-muted disabled:opacity-50';
 
 function usage(batch) {
   const multiUse = batch.max_uses_per_code === null || batch.max_uses_per_code > 1;
@@ -80,18 +80,18 @@ export default function CodeBatchesPanel({ partnerId, refreshKey, title = 'Па�
   };
 
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 overflow-x-auto space-y-2">
+    <div className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4 overflow-x-auto space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="text-sm font-medium text-gray-800">
+        <div className="text-sm font-medium text-aspectum-text-strong">
           {title} ({batches.length})
         </div>
         {batches.length > 0 ? (
-          <label className="flex items-center gap-2 text-xs text-gray-600">
+          <label className="flex items-center gap-2 text-xs text-aspectum-text-subtle">
             Язык Excel
             <select
               value={excelLang}
               onChange={(e) => setExcelLang(e.target.value)}
-              className="px-2 py-1 border border-gray-300 rounded-md text-xs"
+              className="px-2 py-1 border border-aspectum-border rounded-md text-xs"
             >
               {PARTNER_LANGS.map((lang) => (
                 <option key={lang.value} value={lang.value}>{lang.label}</option>
@@ -101,12 +101,12 @@ export default function CodeBatchesPanel({ partnerId, refreshKey, title = 'Па�
         ) : null}
       </div>
       <FormErrorAlert message={error} />
-      {loading && batches.length === 0 ? <p className="text-sm text-gray-400">Загрузка…</p> : null}
-      {!loading && batches.length === 0 ? <p className="text-sm text-gray-400">Партий пока нет.</p> : null}
+      {loading && batches.length === 0 ? <p className="text-sm text-aspectum-text-subtle">Загрузка…</p> : null}
+      {!loading && batches.length === 0 ? <p className="text-sm text-aspectum-text-subtle">Партий пока нет.</p> : null}
       {batches.length > 0 ? (
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-gray-500">
+            <tr className="text-left text-aspectum-text-subtle">
               <th className="py-1 pr-3">Партия</th>
               <th className="py-1 pr-3">Что открывает</th>
               <th className="py-1 pr-3">Активировано</th>
@@ -117,10 +117,10 @@ export default function CodeBatchesPanel({ partnerId, refreshKey, title = 'Па�
           </thead>
           <tbody>
             {batches.map((batch) => (
-              <tr key={batch.id} className="border-t border-gray-100 align-top">
+              <tr key={batch.id} className="border-t border-aspectum-border-subtle align-top">
                 <td className="py-1.5 pr-3">
-                  <div className="font-medium text-gray-900">{batch.name}</div>
-                  <div className="text-xs text-gray-500">
+                  <div className="font-medium text-aspectum-text">{batch.name}</div>
+                  <div className="text-xs text-aspectum-text-subtle">
                     {formatDate(batch.created_at)} · {batch.quantity} шт.
                     {!partnerId && batch.partner_name ? ` · ${batch.partner_name}` : ''}
                   </div>
@@ -135,9 +135,9 @@ export default function CodeBatchesPanel({ partnerId, refreshKey, title = 'Па�
                 <td className="py-1.5 pr-3">{batch.expiry_date ? formatDate(batch.expiry_date) : 'бессрочно'}</td>
                 <td className="py-1.5 pr-3">
                   {batch.is_active ? (
-                    <span className="text-green-700">активна</span>
+                    <span className="text-aspectum-success-strong">активна</span>
                   ) : (
-                    <span className="text-red-600">выключена</span>
+                    <span className="text-aspectum-danger-strong">выключена</span>
                   )}
                 </td>
                 <td className="py-1.5 whitespace-nowrap text-right space-x-2">
