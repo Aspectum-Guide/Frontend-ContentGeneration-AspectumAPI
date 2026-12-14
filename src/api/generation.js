@@ -27,6 +27,16 @@ export const workspacesAPI = {
   list: () => apiClient.get(`${BASE}/workspaces/`),
 };
 
+// ─── Transfer (Студия → прод, «Отправить в…») ────────────────────────────────
+// Цели и ключи живут на бэкенде ноды; ран проходит validate → review → import.
+export const transferAPI = {
+  targets: () => apiClient.get(`${BASE}/transfer/targets/`),
+  createRun: (data) => apiClient.post(`${BASE}/transfer/runs/`, data),
+  run: (runId) => apiClient.get(`${BASE}/transfer/runs/${runId}/`),
+  confirm: (runId) => apiClient.post(`${BASE}/transfer/runs/${runId}/confirm/`, {}),
+  retry: (runId) => apiClient.post(`${BASE}/transfer/runs/${runId}/retry/`, {}),
+};
+
 // ─── Sessions ────────────────────────────────────────────────────────────────
 export const sessionsAPI = {
   // Только сессии текущего пространства (и ещё без страны — чтобы не терялись).

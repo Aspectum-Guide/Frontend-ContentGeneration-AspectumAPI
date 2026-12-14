@@ -31,3 +31,16 @@ describe('средняя локация (СЛ)', () => {
     expect(toApiEventPayload(createEmptyEvent()).is_medium).toBe(false);
   });
 });
+
+it('keeps the existing StandupMSK route and sends null when the editor clears it', () => {
+  const venues = [{ id: 39921020, label: 'Москва — Патрики' }];
+  const event = mergeEventWithDetail({ id: 'event-1' }, {
+    standupmsk_venue_id: 39921020,
+    standupmsk_venues: venues,
+  });
+  expect(event.standupmsk_venues).toEqual(venues);
+  expect(toApiEventPayload(event)).not.toHaveProperty('standupmsk_venue_id');
+  expect(toApiEventPayload({ ...event, standupmsk_venue_id: 13652706 }).standupmsk_venue_id).toBe(13652706);
+  expect(toApiEventPayload({ ...event, standupmsk_venue_id: null }).standupmsk_venue_id).toBeNull();
+  expect(toApiEventPayload(createEmptyEvent())).not.toHaveProperty('standupmsk_venue_id');
+});

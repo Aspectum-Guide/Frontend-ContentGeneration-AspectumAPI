@@ -271,6 +271,7 @@ export default function SessionWizard({ components = {} } = {}) {
     closing,
     publishing,
     translating,
+    publishedSelection,
 
     setAttrView,
     setCurrentAttr,
@@ -1607,6 +1608,7 @@ export default function SessionWizard({ components = {} } = {}) {
             cityTags={cityTags}
             translating={translating}
             publishing={publishing}
+            transferSelection={publishedSelection}
             components={{ StatusBadge }}
             onGoToStep={goToStep}
             onTranslateSession={handleTranslateSession}

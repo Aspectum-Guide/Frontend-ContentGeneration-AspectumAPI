@@ -66,6 +66,11 @@ export function mergeEventWithDetail(row, detail) {
     is_show: d.is_show ?? base.is_show ?? true,
     is_bookable: d.is_bookable ?? base.is_bookable ?? false,
     is_medium: d.is_medium ?? base.is_medium ?? false,
+    standupmsk_venue_id: d.standupmsk_venue_id !== undefined
+      ? d.standupmsk_venue_id : base.standupmsk_venue_id,
+    original_standupmsk_venue_id: d.standupmsk_venue_id !== undefined
+      ? d.standupmsk_venue_id : base.original_standupmsk_venue_id,
+    standupmsk_venues: d.standupmsk_venues ?? base.standupmsk_venues,
     start_address: d.start_address ?? base.start_address ?? '',
     index: d.index ?? base.index ?? null,
     rank: d.rank ?? base.rank ?? null,
@@ -94,6 +99,9 @@ export function toApiEventPayload(event) {
     related_event_ids: (event?.related_event_ids || []).filter(Boolean).map(String),
   };
   if (event?.index != null && event.index !== '') payload.index = Number(event.index);
+  if (event?.standupmsk_venue_id !== event?.original_standupmsk_venue_id) {
+    payload.standupmsk_venue_id = event.standupmsk_venue_id;
+  }
   if (event?.rank != null && event.rank !== '') payload.rank = Number(event.rank);
   if (event?.lat != null) payload.lat = Number(event.lat);
   if (event?.lon != null) payload.lon = Number(event.lon);

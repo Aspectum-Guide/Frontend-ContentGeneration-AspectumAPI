@@ -33,6 +33,9 @@ export default function usePublishStep(ctx) {
   const [publishing, setPublishing] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [preparingPublishStep, setPreparingPublishStep] = useState(false);
+  // Что ушло в базу последней публикацией: {city_ids, event_ids} для шага
+  // «Отправить в…» (null — публикации ещё не было).
+  const [publishedSelection, setPublishedSelection] = useState(null);
 
   // Синхронные guard'ы от double-click: state обновляется асинхронно,
   // и второй быстрый клик успевает запустить параллельный запрос.
@@ -159,6 +162,11 @@ export default function usePublishStep(ctx) {
           ? Date.now() - firstCitySaveAtRef.current
           : null,
       });
+
+      const createdItems = Array.isArray(published?.created) ? published.created : [];
+      const cityIds = [...new Set(createdItems.map((item) => item?.city_id).filter(Boolean))];
+      const eventIds = [...new Set(createdItems.flatMap((item) => item?.event_ids || []).filter(Boolean))];
+      setPublishedSelection(cityIds.length || eventIds.length ? { city_ids: cityIds, event_ids: eventIds } : null);
 
       if (heldAudio.length) {
         showNote(
@@ -298,6 +306,7 @@ export default function usePublishStep(ctx) {
     translating,
     preparingPublishStep,
     setPreparingPublishStep,
+    publishedSelection,
     handleClose,
     handlePublish,
     handleTranslateSession,

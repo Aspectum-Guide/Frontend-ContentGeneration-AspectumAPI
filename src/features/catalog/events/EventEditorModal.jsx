@@ -343,6 +343,29 @@ export default function EventEditorModal({
                   </p>
                 </Field>
 
+                {event?.standupmsk_venues?.length ? (
+                  <div className="col-span-2">
+                    <Field label="Маршрут StandupMSK">
+                      <Select
+                        aria-label="Маршрут StandupMSK"
+                        value={event.standupmsk_venue_id ?? ''}
+                        onChange={(e) => {
+                          const routeId = e.target.value;
+                          setEvent((previous) => ({
+                            ...previous,
+                            standupmsk_venue_id: routeId ? Number(routeId) : null,
+                          }));
+                        }}
+                      >
+                        <option value="">Без привязки</option>
+                        {event.standupmsk_venues.map((route) => (
+                          <option key={route.id} value={route.id}>{route.label} · {route.id}</option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </div>
+                ) : null}
+
                 <div className="col-span-2">
                 <Field label="Адрес начала тура">
                   <TextInput

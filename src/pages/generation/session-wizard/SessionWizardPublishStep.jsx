@@ -1,4 +1,5 @@
 import { Alert, Button, Panel, SectionHeader, SessionStatusBadge as DefaultStatusBadge, Glyph } from '@aspectum/admin-ui-web';
+import SessionWizardTransferPush from './SessionWizardTransferPush';
 
 const getCountLabel = (count, emptyLabel = '—') => {
   return count > 0 ? count : emptyLabel;
@@ -18,6 +19,8 @@ export default function SessionWizardPublishStep({
 
   translating,
   publishing,
+
+  transferSelection,
 
   components = {},
 
@@ -187,6 +190,8 @@ export default function SessionWizardPublishStep({
           </Button>
         </div>
       </div>
+
+      <SessionWizardTransferPush sessionId={session?.id} selection={transferSelection} />
     </div>
   );
 }
