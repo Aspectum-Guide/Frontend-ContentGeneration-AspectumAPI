@@ -5,8 +5,8 @@ import { parseApiError } from '../../../utils/apiError';
 import FormErrorAlert from '../shared/components/FormErrorAlert';
 import { formatDate, pickTitle } from './partnerFormat';
 
-const SMALL_BUTTON = 'px-2.5 py-1 text-xs font-medium rounded-md border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50';
-const SMALL_PRIMARY = 'px-2.5 py-1 text-xs font-medium rounded-md bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50';
+const SMALL_BUTTON = 'px-2.5 py-1 text-xs font-medium rounded-md border border-aspectum-border bg-aspectum-surface hover:bg-aspectum-surface-muted disabled:opacity-50';
+const SMALL_PRIMARY = 'px-2.5 py-1 text-xs font-medium rounded-md bg-aspectum-primary text-aspectum-on-accent hover:bg-aspectum-primary-hover disabled:opacity-50';
 
 /**
  * Экскурсии партнёра. Только по ним его сотрудники видят бронирования, гостей и
@@ -83,19 +83,19 @@ export default function PartnerEventsTab({ partner, onChanged }) {
     <div className="space-y-4">
       <FormErrorAlert message={error} />
 
-      <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm text-blue-900">
+      <div className="rounded-xl border border-aspectum-info-border bg-aspectum-info-muted p-4 text-sm text-aspectum-info-strong">
         Партнёр видит бронирования, списки гостей и чаты с клиентами только по привязанным экскурсиям. Его
         сотрудники отвечают клиентам, проверяют QR-билеты и отмечают прибытие гостей в кабинете партнёра
         (приложение Аспектум → «Прочее» → «Кабинет партнёра»). Привязка не влияет на коды и расчёт вознаграждения.
       </div>
 
-      <div className="rounded-xl border border-gray-200 bg-white p-4">
-        <div className="mb-2 text-sm font-medium text-gray-800">
+      <div className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4">
+        <div className="mb-2 text-sm font-medium text-aspectum-text-strong">
           Привязанные экскурсии {links.length ? `(${links.length})` : ''}
         </div>
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-gray-500">
+            <tr className="text-left text-aspectum-text-subtle">
               <th className="py-1 pr-3">Экскурсия</th>
               <th className="py-1 pr-3">Город</th>
               <th className="py-1 pr-3">Бронирование</th>
@@ -105,23 +105,23 @@ export default function PartnerEventsTab({ partner, onChanged }) {
           </thead>
           <tbody>
             {links.map((row) => (
-              <tr key={row.id} className="border-t border-gray-100">
-                <td className="py-1.5 pr-3 font-medium text-gray-900">{pickTitle(row.title) || row.event_id}</td>
-                <td className="py-1.5 pr-3 text-gray-600">{row.city_name || '—'}</td>
+              <tr key={row.id} className="border-t border-aspectum-border-subtle">
+                <td className="py-1.5 pr-3 font-medium text-aspectum-text">{pickTitle(row.title) || row.event_id}</td>
+                <td className="py-1.5 pr-3 text-aspectum-text-subtle">{row.city_name || '—'}</td>
                 <td className="py-1.5 pr-3">
                   {row.is_bookable ? (
-                    <span className="text-green-700">Включено</span>
+                    <span className="text-aspectum-success-strong">Включено</span>
                   ) : (
-                    <span className="text-amber-700" title="Пока бронирование выключено, бронирований и билетов по экскурсии не будет">
+                    <span className="text-aspectum-warning-strong" title="Пока бронирование выключено, бронирований и билетов по экскурсии не будет">
                       Выключено
                     </span>
                   )}
                 </td>
-                <td className="py-1.5 pr-3 text-gray-600">{formatDate(row.created_at)}</td>
+                <td className="py-1.5 pr-3 text-aspectum-text-subtle">{formatDate(row.created_at)}</td>
                 <td className="py-1.5 text-right">
                   <button
                     type="button"
-                    className="text-xs text-red-600 hover:underline disabled:opacity-50"
+                    className="text-xs text-aspectum-danger-strong hover:underline disabled:opacity-50"
                     disabled={busyId === row.event_id}
                     onClick={() => unlink(row)}
                   >
@@ -132,7 +132,7 @@ export default function PartnerEventsTab({ partner, onChanged }) {
             ))}
             {!links.length && (
               <tr>
-                <td colSpan={5} className="py-2 text-gray-400">
+                <td colSpan={5} className="py-2 text-aspectum-text-subtle">
                   Привязанных экскурсий нет. Найдите экскурсию в каталоге ниже.
                 </td>
               </tr>
@@ -141,38 +141,38 @@ export default function PartnerEventsTab({ partner, onChanged }) {
         </table>
       </div>
 
-      <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
-        <div className="text-sm font-medium text-gray-800">Привязать экскурсию</div>
+      <div className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4 space-y-3">
+        <div className="text-sm font-medium text-aspectum-text-strong">Привязать экскурсию</div>
         <div className="flex flex-wrap items-center gap-3">
           <input
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Название экскурсии"
-            className="flex-1 min-w-[16rem] px-3 py-2 border border-gray-300 rounded-lg text-sm"
+            className="flex-1 min-w-[16rem] px-3 py-2 border border-aspectum-border rounded-lg text-sm"
           />
-          <label className="flex items-center gap-2 text-sm text-gray-700">
+          <label className="flex items-center gap-2 text-sm text-aspectum-text-subtle">
             <input type="checkbox" checked={onlyBookable} onChange={(e) => setOnlyBookable(e.target.checked)} />
             Только с включённым бронированием
           </label>
         </div>
         {search.trim().length >= 2 && (
-          <div className="divide-y divide-gray-100 rounded-lg border border-gray-100">
-            {searching && !results.length && <div className="p-3 text-sm text-gray-400">Поиск…</div>}
-            {!searching && !results.length && <div className="p-3 text-sm text-gray-400">Ничего не найдено.</div>}
+          <div className="divide-y divide-aspectum-border-subtle rounded-lg border border-aspectum-border-subtle">
+            {searching && !results.length && <div className="p-3 text-sm text-aspectum-text-subtle">Поиск…</div>}
+            {!searching && !results.length && <div className="p-3 text-sm text-aspectum-text-subtle">Ничего не найдено.</div>}
             {results.map((event) => {
               const linked = linkedIds.has(event.id);
               return (
                 <div key={event.id} className="flex items-center justify-between gap-3 p-2.5">
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium text-gray-900">{pickTitle(event.title) || event.id}</div>
-                    <div className="text-xs text-gray-500">
+                    <div className="truncate text-sm font-medium text-aspectum-text">{pickTitle(event.title) || event.id}</div>
+                    <div className="text-xs text-aspectum-text-subtle">
                       {event.city_display_name || 'Город не указан'}
                       {event.is_bookable ? ' · бронирование включено' : ' · бронирование выключено'}
                     </div>
                   </div>
                   {linked ? (
-                    <span className="shrink-0 text-xs text-green-700">Привязана</span>
+                    <span className="shrink-0 text-xs text-aspectum-success-strong">Привязана</span>
                   ) : (
                     <button
                       type="button"

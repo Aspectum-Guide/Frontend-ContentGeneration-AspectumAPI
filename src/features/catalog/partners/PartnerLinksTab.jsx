@@ -5,9 +5,9 @@ import { parseApiError } from '../../../utils/apiError';
 import FormErrorAlert from '../shared/components/FormErrorAlert';
 import { downloadBlob, formatDate } from './partnerFormat';
 
-const BUTTON = 'px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50';
-const PERIOD_BUTTON = 'px-3 py-2 text-sm font-medium rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50';
-const PRIMARY = 'px-3 py-2 text-sm font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50';
+const BUTTON = 'px-3 py-1.5 text-xs font-medium rounded-md border border-aspectum-border bg-aspectum-surface hover:bg-aspectum-surface-muted disabled:opacity-50';
+const PERIOD_BUTTON = 'px-3 py-2 text-sm font-medium rounded-lg border border-aspectum-border bg-aspectum-surface hover:bg-aspectum-surface-muted disabled:opacity-50';
+const PRIMARY = 'px-3 py-2 text-sm font-medium rounded-lg bg-aspectum-primary text-aspectum-on-accent hover:bg-aspectum-primary-hover disabled:opacity-50';
 const DEVICE_LABELS = { ios: 'iPhone', android: 'Android', desktop: 'компьютер', other: 'другое' };
 // Свой код: как у сервера — 6–8 знаков, заглавные латинские буквы и цифры без I, O, 0, 1.
 const CUSTOM_CODE_RE = /^[A-HJ-NP-Z2-9]{6,8}$/;
@@ -33,8 +33,8 @@ function LinkQr({ partnerId, code }) {
   }, [partnerId, code]);
 
   return (
-    <div className="w-28 h-28 shrink-0 rounded-lg border border-gray-200 bg-white grid place-items-center overflow-hidden">
-      {url ? <img src={url} alt={`QR ${code}`} className="w-full h-full object-contain" /> : <span className="text-xs text-gray-400">QR…</span>}
+    <div className="w-28 h-28 shrink-0 rounded-lg border border-aspectum-border bg-white grid place-items-center overflow-hidden">
+      {url ? <img src={url} alt={`QR ${code}`} className="w-full h-full object-contain" /> : <span className="text-xs text-neutral-700">QR…</span>}
     </div>
   );
 }
@@ -51,7 +51,7 @@ function DailyBars({ days }) {
   const max = Math.max(1, ...days.map((day) => day.visits));
   return (
     <div>
-      <div className="flex gap-px h-24 border-b border-gray-200">
+      <div className="flex gap-px h-24 border-b border-aspectum-border">
         {days.map((day) => (
           <div
             key={day.date}
@@ -60,14 +60,14 @@ function DailyBars({ days }) {
           >
             {day.visits > 0 ? (
               <div
-                className="bg-blue-500/80 rounded-t-sm"
+                className="bg-aspectum-info-strong/80 rounded-t-sm"
                 style={{ height: `${Math.max(4, (day.visits / max) * 100)}%` }}
               />
             ) : null}
           </div>
         ))}
       </div>
-      <div className="mt-1 flex justify-between text-xs text-gray-400">
+      <div className="mt-1 flex justify-between text-xs text-aspectum-text-subtle">
         <span>{days.length ? formatDay(days[0].date) : ''}</span>
         <span>{days.length ? formatDay(days[days.length - 1].date) : ''}</span>
       </div>
@@ -119,12 +119,12 @@ function LinkRow({ partnerId, link, onChanged, onError }) {
     .join(' · ');
 
   return (
-    <div className={`flex flex-wrap gap-4 items-start border-t border-gray-100 pt-3 ${link.is_active ? '' : 'opacity-60'}`}>
+    <div className={`flex flex-wrap gap-4 items-start border-t border-aspectum-border-subtle pt-3 ${link.is_active ? '' : 'opacity-60'}`}>
       <LinkQr partnerId={partnerId} code={link.code} />
       <div className="min-w-0 flex-1 space-y-2 text-sm">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-lg font-semibold tracking-wider">{link.code}</span>
-          {!link.is_active ? <span className="text-xs rounded bg-gray-100 px-2 py-0.5 text-gray-600">выключена</span> : null}
+          {!link.is_active ? <span className="text-xs rounded bg-aspectum-surface-subtle px-2 py-0.5 text-aspectum-text-subtle">выключена</span> : null}
         </div>
         <form
           className="flex flex-wrap items-center gap-2"
@@ -144,10 +144,10 @@ function LinkRow({ partnerId, link, onChanged, onError }) {
           ) : null}
         </form>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs text-gray-700 break-all">{link.url}</span>
+          <span className="font-mono text-xs text-aspectum-text-subtle break-all">{link.url}</span>
           <button type="button" className={BUTTON} onClick={copy}>{copied ? 'Скопировано' : 'Скопировать ссылку'}</button>
         </div>
-        <div className="text-xs text-gray-600">
+        <div className="text-xs text-aspectum-text-subtle">
           За период: переходов <b>{link.visits}</b>, клиентов <b>{link.clients}</b> · всего: переходов {link.visits_total},
           клиентов {link.clients_total}
           {devices ? ` · ${devices}` : ''}
@@ -216,9 +216,9 @@ export default function PartnerLinksTab({ partnerId }) {
   return (
     <div className="space-y-4">
       <FormErrorAlert message={error} />
-      <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
-        <div className="text-sm font-medium text-gray-800">Новая QR-ссылка</div>
-        <p className="text-xs text-gray-500">
+      <div className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4 space-y-3">
+        <div className="text-sm font-medium text-aspectum-text-strong">Новая QR-ссылка</div>
+        <p className="text-xs text-aspectum-text-subtle">
           Одна ссылка — одна табличка (стойка): ресепшн, ресторан, номер. Человек сканирует QR, переход считается, а
           если после этого он входит или регистрируется — становится клиентом партнёра (один раз на аккаунт, как по
           партнёрскому коду). Ссылки не удаляются: выключенная ведёт на сайт, но не считает и не закрепляет.
@@ -265,24 +265,24 @@ export default function PartnerLinksTab({ partnerId }) {
               ['Переходов всего', report.totals.visits_total],
               ['Клиентов всего', report.totals.clients_total],
             ].map(([title, value]) => (
-              <div key={title} className="rounded-xl border border-gray-200 bg-white p-4">
-                <div className="text-xs uppercase tracking-wide text-gray-500">{title}</div>
-                <div className="mt-1 text-lg font-semibold text-gray-900">{value}</div>
+              <div key={title} className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4">
+                <div className="text-xs uppercase tracking-wide text-aspectum-text-subtle">{title}</div>
+                <div className="mt-1 text-lg font-semibold text-aspectum-text">{value}</div>
               </div>
             ))}
           </div>
           {report.by_day.length > 0 && (
-            <div className="rounded-xl border border-gray-200 bg-white p-4">
-              <div className="mb-2 text-sm font-medium text-gray-800">
+            <div className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4">
+              <div className="mb-2 text-sm font-medium text-aspectum-text-strong">
                 Переходы по дням ({formatDay(report.period.from)} — {formatDay(report.period.to)})
               </div>
               <DailyBars days={report.by_day} />
             </div>
           )}
-          <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
-            <div className="text-sm font-medium text-gray-800">Ссылки партнёра</div>
+          <div className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4 space-y-3">
+            <div className="text-sm font-medium text-aspectum-text-strong">Ссылки партнёра</div>
             {report.links.length === 0 ? (
-              <p className="text-sm text-gray-500">Ссылок пока нет — создайте первую выше.</p>
+              <p className="text-sm text-aspectum-text-subtle">Ссылок пока нет — создайте первую выше.</p>
             ) : (
               report.links.map((link) => (
                 <LinkRow key={link.id} partnerId={partnerId} link={link} onChanged={load} onError={setError} />

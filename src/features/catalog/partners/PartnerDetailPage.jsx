@@ -37,26 +37,26 @@ const TABS = [
   { key: 'review', label: 'Проверка и сверка' },
 ];
 
-const SELECT_CLASS = 'w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none';
-const BUTTON = 'px-3 py-2 text-sm font-medium rounded-lg border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50';
-const SMALL_BUTTON = 'px-2.5 py-1 text-xs font-medium rounded-md border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50';
-const PRIMARY = 'px-3 py-2 text-sm font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50';
+const SELECT_CLASS = 'w-full px-3 py-2 border border-aspectum-border rounded-lg text-sm focus:ring-2 focus:ring-aspectum-focus outline-none';
+const BUTTON = 'px-3 py-2 text-sm font-medium rounded-lg border border-aspectum-border bg-aspectum-surface hover:bg-aspectum-surface-muted disabled:opacity-50';
+const SMALL_BUTTON = 'px-2.5 py-1 text-xs font-medium rounded-md border border-aspectum-border bg-aspectum-surface hover:bg-aspectum-surface-muted disabled:opacity-50';
+const PRIMARY = 'px-3 py-2 text-sm font-medium rounded-lg bg-aspectum-primary text-aspectum-on-accent hover:bg-aspectum-primary-hover disabled:opacity-50';
 
 function Card({ title, children }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4">
-      <div className="text-xs uppercase tracking-wide text-gray-500">{title}</div>
-      <div className="mt-1 text-lg font-semibold text-gray-900">{children}</div>
+    <div className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4">
+      <div className="text-xs uppercase tracking-wide text-aspectum-text-subtle">{title}</div>
+      <div className="mt-1 text-lg font-semibold text-aspectum-text">{children}</div>
     </div>
   );
 }
 
 function MoneyTable({ money }) {
-  if (!money?.length) return <p className="text-sm text-gray-500">Покупок с суммой пока нет.</p>;
+  if (!money?.length) return <p className="text-sm text-aspectum-text-subtle">Покупок с суммой пока нет.</p>;
   return (
     <table className="w-full text-sm">
       <thead>
-        <tr className="text-left text-gray-500">
+        <tr className="text-left text-aspectum-text-subtle">
           <th className="py-1 pr-4">Валюта</th>
           <th className="py-1 pr-4">Покупки</th>
           <th className="py-1 pr-4">Возвраты</th>
@@ -67,7 +67,7 @@ function MoneyTable({ money }) {
       </thead>
       <tbody>
         {money.map((row) => (
-          <tr key={row.currency} className="border-t border-gray-100">
+          <tr key={row.currency} className="border-t border-aspectum-border-subtle">
             <td className="py-1 pr-4">{row.currency}</td>
             <td className="py-1 pr-4">{formatMoney(row.sales_minor, row.currency)}</td>
             <td className="py-1 pr-4">{formatMoney(row.refunds_minor, row.currency)}</td>
@@ -144,26 +144,26 @@ function ReportTab({ partnerId }) {
             <Card title="Возвратов">{summary.purchases.refunds}</Card>
           </div>
           {summary.purchases.without_amount > 0 && (
-            <p className="text-sm text-gray-500">
+            <p className="text-sm text-aspectum-text-subtle">
               Покупок без суммы (магазины приложений её не сообщают): {summary.purchases.without_amount}
             </p>
           )}
           {summary.purchases.needs_review > 0 && (
-            <p className="text-sm text-amber-700">
+            <p className="text-sm text-aspectum-warning-strong">
               Есть записи, которые нужно проверить: {summary.purchases.needs_review} — вкладка «Проверка и сверка».
             </p>
           )}
-          <div className="rounded-xl border border-gray-200 bg-white p-4">
+          <div className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4">
             <MoneyTable money={summary.money} />
           </div>
         </>
       )}
 
-      <div className="rounded-xl border border-gray-200 bg-white p-4 overflow-x-auto">
-        <div className="mb-2 text-sm font-medium text-gray-800">Операции ({entries.count})</div>
+      <div className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4 overflow-x-auto">
+        <div className="mb-2 text-sm font-medium text-aspectum-text-strong">Операции ({entries.count})</div>
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-gray-500">
+            <tr className="text-left text-aspectum-text-subtle">
               <th className="py-1 pr-3">Дата</th>
               <th className="py-1 pr-3">Операция</th>
               <th className="py-1 pr-3">Что</th>
@@ -174,12 +174,12 @@ function ReportTab({ partnerId }) {
           </thead>
           <tbody>
             {entries.results.map((row) => (
-              <tr key={row.id} className="border-t border-gray-100 align-top">
+              <tr key={row.id} className="border-t border-aspectum-border-subtle align-top">
                 <td className="py-1 pr-3 whitespace-nowrap">{formatDate(row.occurred_at, true)}</td>
                 <td className="py-1 pr-3">{row.kind_label}{row.needs_review ? ' ⚠️' : ''}</td>
                 <td className="py-1 pr-3">
                   <div>{row.description}</div>
-                  {row.note && <div className="text-xs text-gray-500">{row.note}</div>}
+                  {row.note && <div className="text-xs text-aspectum-text-subtle">{row.note}</div>}
                 </td>
                 <td className="py-1 pr-3">№{row.client_number}</td>
                 <td className="py-1 pr-3 whitespace-nowrap">{formatMoney(row.amount_minor, row.currency)}</td>
@@ -289,9 +289,9 @@ function CodesTab({ partnerId }) {
         onClose={() => setEditingCode(null)}
         onSaved={load}
       />
-      <form onSubmit={issue} className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
-        <div className="text-sm font-medium text-gray-800">Партия карточек для печати</div>
-        <p className="text-xs text-gray-500">
+      <form onSubmit={issue} className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4 space-y-3">
+        <div className="text-sm font-medium text-aspectum-text-strong">Партия карточек для печати</div>
+        <p className="text-xs text-aspectum-text-subtle">
           Каждая карточка — одноразовый код; Excel для типографии — в таблице партий ниже. «Любой город на выбор»
           открывает один город, в котором код вводят. Партнёрский код можно активировать один раз на аккаунт.
           По оферте неактивированный код действует 12 месяцев.
@@ -334,14 +334,14 @@ function CodesTab({ partnerId }) {
 
       <CodeBatchesPanel partnerId={partnerId} refreshKey={batchesVersion} />
 
-      <div className="rounded-xl border border-gray-200 bg-white p-4 overflow-x-auto">
-        <div className="mb-2 text-sm font-medium text-gray-800">Отдельные коды ({codes.length})</div>
-        <p className="mb-2 text-xs text-gray-500">
+      <div className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4 overflow-x-auto">
+        <div className="mb-2 text-sm font-medium text-aspectum-text-strong">Отдельные коды ({codes.length})</div>
+        <p className="mb-2 text-xs text-aspectum-text-subtle">
           Постоянные и многоразовые коды партнёра. Одноразовые карточки из партий — в таблице партий выше.
         </p>
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-gray-500">
+            <tr className="text-left text-aspectum-text-subtle">
               <th className="py-1 pr-3">Код</th>
               <th className="py-1 pr-3">Что открывает</th>
               <th className="py-1 pr-3">Активаций</th>
@@ -352,7 +352,7 @@ function CodesTab({ partnerId }) {
           </thead>
           <tbody>
             {codes.map((code) => (
-              <tr key={code.code} className="border-t border-gray-100">
+              <tr key={code.code} className="border-t border-aspectum-border-subtle">
                 <td className="py-1 pr-3 font-mono">{code.code}</td>
                 <td className="py-1 pr-3">
                   {code.access_mode === 'choose_city' && !/на выбор/i.test(code.label) ? `Город на выбор (${code.label})` : code.label}
@@ -424,9 +424,9 @@ function MembersTab({ partner, onChanged }) {
   return (
     <div className="space-y-4">
       <FormErrorAlert message={error} />
-      <form onSubmit={invite} className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
-        <div className="text-sm font-medium text-gray-800">Предоставить доступ к кабинету</div>
-        <p className="text-xs text-gray-500">
+      <form onSubmit={invite} className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4 space-y-3">
+        <div className="text-sm font-medium text-aspectum-text-strong">Предоставить доступ к кабинету</div>
+        <p className="text-xs text-aspectum-text-subtle">
           Доступ получит пользователь, который войдёт в Аспектум с этим адресом электронной почты и подтвердит его.
           Если учётная запись уже существует, доступ предоставляется сразу. Приглашение отправляется вручную: ниже
           появится готовый текст. Кабинет — в приложении Аспектум: «Прочее» → «Кабинет партнёра».
@@ -439,13 +439,13 @@ function MembersTab({ partner, onChanged }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="manager@partner.ru"
-            className="flex-1 min-w-[16rem] px-3 py-2 border border-gray-300 rounded-lg text-sm"
+            className="flex-1 min-w-[16rem] px-3 py-2 border border-aspectum-border rounded-lg text-sm"
           />
           <select
             value={inviteRole}
             onChange={(e) => setInviteRole(e.target.value)}
             title={MEMBER_ROLES.find((role) => role.value === inviteRole)?.hint}
-            className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
+            className="px-3 py-2 border border-aspectum-border rounded-lg text-sm"
           >
             {MEMBER_ROLES.map((role) => (
               <option key={role.value} value={role.value}>{role.label}</option>
@@ -455,7 +455,7 @@ function MembersTab({ partner, onChanged }) {
             value={inviteLang}
             onChange={(e) => setInviteLang(e.target.value)}
             title="Язык текста приглашения"
-            className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
+            className="px-3 py-2 border border-aspectum-border rounded-lg text-sm"
           >
             {PARTNER_LANGS.map((lang) => (
               <option key={lang.value} value={lang.value}>{lang.label}</option>
@@ -463,11 +463,11 @@ function MembersTab({ partner, onChanged }) {
           </select>
           <button type="submit" className={PRIMARY} disabled={busy}>Пригласить</button>
         </div>
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-aspectum-text-subtle">
           {MEMBER_ROLES.find((role) => role.value === inviteRole)?.label}: {MEMBER_ROLES.find((role) => role.value === inviteRole)?.hint}.
         </p>
         {inviteText && (
-          <div className="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm space-y-2">
+          <div className="rounded-lg bg-aspectum-surface-muted border border-aspectum-border p-3 text-sm space-y-2">
             <div className="whitespace-pre-wrap">{inviteText}</div>
             <button type="button" className={BUTTON} onClick={() => navigator.clipboard?.writeText(inviteText)}>
               Скопировать текст
@@ -476,10 +476,10 @@ function MembersTab({ partner, onChanged }) {
         )}
       </form>
 
-      <div className="rounded-xl border border-gray-200 bg-white p-4">
+      <div className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-gray-500">
+            <tr className="text-left text-aspectum-text-subtle">
               <th className="py-1 pr-3">Почта</th>
               <th className="py-1 pr-3">Роль</th>
               <th className="py-1 pr-3">Статус</th>
@@ -490,7 +490,7 @@ function MembersTab({ partner, onChanged }) {
           </thead>
           <tbody>
             {members.map((member) => (
-              <tr key={member.id} className="border-t border-gray-100">
+              <tr key={member.id} className="border-t border-aspectum-border-subtle">
                 <td className="py-1 pr-3">{member.email}</td>
                 <td className="py-1 pr-3">{MEMBER_ROLE_LABELS[member.role] || MEMBER_ROLE_LABELS.manager}</td>
                 <td className="py-1 pr-3">{MEMBER_STATUS_LABELS[member.status] || member.status}</td>
@@ -498,7 +498,7 @@ function MembersTab({ partner, onChanged }) {
                 <td className="py-1 pr-3">{member.accepted_at ? formatDate(member.accepted_at) : '—'}</td>
                 <td className="py-1 text-right">
                   {member.status !== 'revoked' && (
-                    <button type="button" className="text-xs text-red-600 hover:underline" onClick={() => revoke(member)}>
+                    <button type="button" className="text-xs text-aspectum-danger-strong hover:underline" onClick={() => revoke(member)}>
                       Отозвать
                     </button>
                   )}
@@ -506,7 +506,7 @@ function MembersTab({ partner, onChanged }) {
               </tr>
             ))}
             {!members.length && (
-              <tr><td colSpan={6} className="py-2 text-gray-400">Доступ к кабинету пока не предоставлен.</td></tr>
+              <tr><td colSpan={6} className="py-2 text-aspectum-text-subtle">Доступ к кабинету пока не предоставлен.</td></tr>
             )}
           </tbody>
         </table>
@@ -596,42 +596,42 @@ function ReviewTab({ partnerId }) {
   return (
     <div className="space-y-4">
       <FormErrorAlert message={error} />
-      {message && <div className="text-sm text-green-700">{message}</div>}
+      {message && <div className="text-sm text-aspectum-success-strong">{message}</div>}
 
       <AbuseSignalsPanel partnerId={partnerId} />
 
-      <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-2">
+      <div className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4 space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="text-sm font-medium text-gray-800">Сверка реестра</div>
+          <div className="text-sm font-medium text-aspectum-text-strong">Сверка реестра</div>
           <button type="button" className={BUTTON} disabled={busy} onClick={syncNow}>Сверить сейчас</button>
         </div>
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-aspectum-text-subtle">
           Реестр сам дописывается раз в 10 минут по уже записанным оплатам и возвратам. Повторная сверка ничего не задваивает.
         </p>
-        <ul className="text-sm text-gray-700 space-y-1">
+        <ul className="text-sm text-aspectum-text-subtle space-y-1">
           {runs.slice(0, 5).map((run) => (
             <li key={run.id}>
               {formatDate(run.started_at, true)} — новых записей {run.created_entries}
-              {run.error ? <span className="text-red-600"> · ошибка: {run.error}</span> : ''}
+              {run.error ? <span className="text-aspectum-danger-strong"> · ошибка: {run.error}</span> : ''}
             </li>
           ))}
-          {!runs.length && <li className="text-gray-400">Сверка ещё не запускалась.</li>}
+          {!runs.length && <li className="text-aspectum-text-subtle">Сверка ещё не запускалась.</li>}
         </ul>
       </div>
 
-      <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-2">
-        <div className="text-sm font-medium text-gray-800">Нужно проверить ({toReview.length})</div>
+      <div className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4 space-y-2">
+        <div className="text-sm font-medium text-aspectum-text-strong">Нужно проверить ({toReview.length})</div>
         {toReview.map((entry) => (
-          <div key={entry.id} className="text-sm text-amber-800">
+          <div key={entry.id} className="text-sm text-aspectum-warning-strong">
             {formatDate(entry.occurred_at, true)} · {entry.description} · клиент №{entry.client_number} — {entry.note}
           </div>
         ))}
-        {!toReview.length && <p className="text-sm text-gray-400">Всё проверено.</p>}
+        {!toReview.length && <p className="text-sm text-aspectum-text-subtle">Всё проверено.</p>}
       </div>
 
-      <form onSubmit={addAdjustment} className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
-        <div className="text-sm font-medium text-gray-800">Корректировка</div>
-        <p className="text-xs text-gray-500">
+      <form onSubmit={addAdjustment} className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4 space-y-3">
+        <div className="text-sm font-medium text-aspectum-text-strong">Корректировка</div>
+        <p className="text-xs text-aspectum-text-subtle">
           Например, точная сумма частичного возврата по выписке банка. Записи реестра не меняются — корректировка добавляется отдельной строкой.
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -697,15 +697,15 @@ export default function PartnerDetailPage() {
   return (
     <Layout>
       <div className="mb-4">
-        <Link to="/catalog/partners" className="text-sm text-blue-600 hover:underline">← Все партнёры</Link>
+        <Link to="/catalog/partners" className="text-sm text-aspectum-primary hover:underline">← Все партнёры</Link>
       </div>
       <FormErrorAlert message={error} />
       {partner && (
         <>
           <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">{partner.name}</h1>
-              <p className="mt-1 text-sm text-gray-500">
+              <h1 className="text-2xl font-bold text-aspectum-text">{partner.name}</h1>
+              <p className="mt-1 text-sm text-aspectum-text-subtle">
                 {status} · комиссия {partner.commission_percent ? `${String(partner.commission_percent).replace('.', ',')} %` : 'не задана'}
                 {' '}· покупки в зачёт {partner.attribution_months} мес. после активации кода
                 {' '}· клиентов {partner.clients_count} · кодов {partner.codes_count}
@@ -715,13 +715,13 @@ export default function PartnerDetailPage() {
             <button type="button" className={BUTTON} onClick={() => setEditing(true)}>Изменить</button>
           </div>
 
-          <div className="mb-4 flex flex-wrap gap-2 border-b border-gray-200 pb-3">
+          <div className="mb-4 flex flex-wrap gap-2 border-b border-aspectum-border pb-3">
             {visibleTabs.map((item) => (
               <button
                 key={item.key}
                 type="button"
                 onClick={() => setTab(item.key)}
-                className={`px-3 py-1.5 rounded-md text-sm font-medium ${tab === item.key ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                className={`px-3 py-1.5 rounded-md text-sm font-medium ${tab === item.key ? 'bg-aspectum-primary text-aspectum-on-accent' : 'bg-aspectum-surface-subtle text-aspectum-text-subtle hover:bg-aspectum-primary-muted'}`}
               >
                 {item.label}
               </button>
