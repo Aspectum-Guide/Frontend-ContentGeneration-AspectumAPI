@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { StatusBadge } from '@aspectum/admin-ui-web';
 import { partnersAdminAPI } from '../../../api/partners';
 import Layout from '../../../components/Layout';
 import DataTable from '../../../components/ui/DataTable';
@@ -53,24 +54,26 @@ export default function PartnersCatalogPage() {
     : items;
 
   const columns = [
-    { key: 'name', label: 'Партнёр', render: (value) => <span className="text-sm font-medium text-gray-900">{value}</span> },
+    { key: 'name', label: 'Партнёр', render: (value) => <span className="font-medium text-aspectum-text">{value}</span> },
     {
       key: 'status',
       label: 'Статус',
       render: (value) => (
-        <span className={`text-xs px-2 py-0.5 rounded-full ${value === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-200 text-gray-700'}`}>
+        <StatusBadge tone={value === 'active' ? 'success' : 'neutral'}>
           {statusLabel(value)}
-        </span>
+        </StatusBadge>
       ),
     },
     {
       key: 'commission_percent',
       label: 'Комиссия',
-      render: (value) => <span className="text-sm text-gray-700">{value ? `${String(value).replace('.', ',')} %` : 'не задана'}</span>,
+      render: (value) => value
+        ? <span className="tabular-nums text-aspectum-text-subtle">{String(value).replace('.', ',')} %</span>
+        : <span className="text-aspectum-text-muted">не задана</span>,
     },
-    { key: 'attribution_months', label: 'Срок, мес.', render: (value) => <span className="text-sm text-gray-700">{value}</span> },
-    { key: 'clients_count', label: 'Клиентов', render: (value) => <span className="text-sm text-gray-700">{value ?? 0}</span> },
-    { key: 'codes_count', label: 'Кодов', render: (value) => <span className="text-sm text-gray-700">{value ?? 0}</span> },
+    { key: 'attribution_months', label: 'Срок, мес.', render: (value) => <span className="tabular-nums text-aspectum-text-subtle">{value}</span> },
+    { key: 'clients_count', label: 'Клиентов', render: (value) => <span className="tabular-nums text-aspectum-text-subtle">{value ?? 0}</span> },
+    { key: 'codes_count', label: 'Кодов', render: (value) => <span className="tabular-nums text-aspectum-text-subtle">{value ?? 0}</span> },
     {
       key: 'members',
       label: 'Доступ к кабинету',
@@ -78,8 +81,8 @@ export default function PartnersCatalogPage() {
         const members = Array.isArray(value) ? value : [];
         const active = members.filter((member) => member.status === 'active').length;
         const invited = members.filter((member) => member.status === 'invited').length;
-        if (!active && !invited) return <span className="text-sm text-gray-400">никого</span>;
-        return <span className="text-sm text-gray-700">{active} есть{invited ? `, ${invited} ждут` : ''}</span>;
+        if (!active && !invited) return <span className="text-aspectum-text-muted">никого</span>;
+        return <span className="tabular-nums text-aspectum-text-subtle">{active} есть{invited ? `, ${invited} ждут` : ''}</span>;
       },
     },
   ];

@@ -4,6 +4,7 @@ import { partnerReportsAPI, partnersAdminAPI } from '../../../api/partners';
 import { activationCodesAPI, subscriptionTypesAPI } from '../../../api/subscription';
 import Layout from '../../../components/Layout';
 import { Field, TextInput } from '../../../components/ui/FormField';
+import { hasPartnerQrLinks } from '../../../config/runtime';
 import { parseApiError } from '../../../utils/apiError';
 import FormErrorAlert from '../shared/components/FormErrorAlert';
 import AbuseSignalsPanel from './AbuseSignalsPanel';
@@ -13,6 +14,7 @@ import CodeEditModal, { findCodeRecord } from './CodeEditModal';
 import { ANY_CITY, resolveTypeId } from './codeTypes';
 import MainCodePanel from './MainCodePanel';
 import PartnerEventsTab from './PartnerEventsTab';
+import PartnerLinksTab from './PartnerLinksTab';
 import { PARTNER_LANGS } from './partnerLangs';
 import TypeSelect from './TypeSelect';
 import PartnerFormModal from './PartnerFormModal';
@@ -29,6 +31,7 @@ import {
 const TABS = [
   { key: 'report', label: 'Отчёт' },
   { key: 'codes', label: 'Коды' },
+  { key: 'links', label: 'QR-ссылки' },
   { key: 'events', label: 'Экскурсии' },
   { key: 'members', label: 'Доступ к кабинету' },
   { key: 'review', label: 'Проверка и сверка' },
@@ -688,6 +691,8 @@ export default function PartnerDetailPage() {
   }, [load]);
 
   const status = PARTNER_STATUSES.find((item) => item.value === partner?.status)?.label;
+  const linksEnabled = hasPartnerQrLinks();
+  const visibleTabs = linksEnabled ? TABS : TABS.filter((item) => item.key !== 'links');
 
   return (
     <Layout>
@@ -711,7 +716,7 @@ export default function PartnerDetailPage() {
           </div>
 
           <div className="mb-4 flex flex-wrap gap-2 border-b border-gray-200 pb-3">
-            {TABS.map((item) => (
+            {visibleTabs.map((item) => (
               <button
                 key={item.key}
                 type="button"
@@ -725,6 +730,7 @@ export default function PartnerDetailPage() {
 
           {tab === 'report' && <ReportTab partnerId={partner.id} />}
           {tab === 'codes' && <CodesTab partnerId={partner.id} />}
+          {linksEnabled && tab === 'links' && <PartnerLinksTab partnerId={partner.id} />}
           {tab === 'events' && <PartnerEventsTab partner={partner} onChanged={load} />}
           {tab === 'members' && <MembersTab partner={partner} onChanged={load} />}
           {tab === 'review' && <ReviewTab partnerId={partner.id} />}

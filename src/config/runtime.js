@@ -14,3 +14,8 @@ export function isRuContour(config = runtimeConfig(), hostname = typeof window !
   if (contour) return contour === 'ru';
   return hostname === 'aspectum-guide.ru' || hostname.endsWith('.aspectum-guide.ru');
 }
+
+export function hasPartnerQrLinks(config = runtimeConfig(), hostname = typeof window !== 'undefined' ? window.location.hostname : '') {
+  if (typeof config.partnerQrLinks === 'boolean') return config.partnerQrLinks;
+  return hostname === 'admin.dev3.aspectum-guide.ru';
+}
