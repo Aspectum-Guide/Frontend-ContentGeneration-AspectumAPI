@@ -1,3 +1,4 @@
+import { clearMediaPreview } from '../api/mediaPreview';
 /**
  * JWT Token Manager for ContentGeneration Frontend
  * Handles token storage, validation, and automatic refresh
@@ -129,6 +130,7 @@ class TokenManager {
    * Clear tokens from localStorage
    */
   clearTokens() {
+    clearMediaPreview();
     try {
       localStorage.removeItem(TOKEN_KEY);
       console.log('[TokenManager] Tokens cleared');

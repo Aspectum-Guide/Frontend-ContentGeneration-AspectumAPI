@@ -55,6 +55,7 @@ export default defineConfig(({ mode, command }) => {
       port: 17000,
       allowedHosts: ['admin.dev.aspectum-guide.com', 'admin.dev2.aspectum-guide.com'],
       proxy: {
+        '/media': { target: apiTarget, changeOrigin: true, secure: false },
         '/api': {
           target: apiTarget,
           changeOrigin: true,

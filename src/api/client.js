@@ -1,6 +1,7 @@
 import axios from 'axios';
 import TokenManager from '../utils/TokenManager';
 import { redirectToAuth } from '../utils/authRedirect';
+import { ensureMediaPreview } from './mediaPreview';
 
 // Определяем базовый URL для API
 // В Vite переменные окружения доступны через import.meta.env
@@ -89,6 +90,7 @@ apiClient.interceptors.request.use(
     if (tokens?.access) {
       // Используем формат "Bearer <access_token>" для JWT
       config.headers.Authorization = `Bearer ${tokens.access}`;
+      await ensureMediaPreview(tokens.access);
     }
     
     if (IS_DEV) {
