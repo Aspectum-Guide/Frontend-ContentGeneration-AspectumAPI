@@ -1,4 +1,4 @@
-import { citiesAPI, eventFiltersAPI, eventsAPI } from '../../../api/generation';
+import { citiesAPI, eventFiltersAPI, eventsAPI, imagesAPI } from '../../../api/generation';
 import { flattenEventFilterTree, unwrapEnvelope } from '../shared/normalize';
 import { mapEventTagForEventEditor } from '../shared/tagCatalog';
 
@@ -9,6 +9,14 @@ export const eventsCatalogAPI = {
   update: (id, data) => eventsAPI.update(id, data),
   remove: (id) => eventsAPI.delete(id),
   setMedia: (id, data) => eventsAPI.setMedia(id, data),
+  uploadImage: async (id, field, file) => {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await imagesAPI.upload(form);
+    const imageId = response?.data?.id;
+    if (!imageId) throw new Error('Сервер не вернул ID изображения');
+    return eventsAPI.setMedia(id, { [field]: imageId });
+  },
   listExternalProducts: (params) => eventsAPI.listExternalProducts(params),
   setExternalProduct: (id, externalProductId, options) => eventsAPI.setExternalProduct(id, externalProductId, options),
   createEventFromExternalProduct: (productId, options) => eventsAPI.createEventFromExternalProduct(productId, options),

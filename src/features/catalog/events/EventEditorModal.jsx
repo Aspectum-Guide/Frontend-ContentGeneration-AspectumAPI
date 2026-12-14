@@ -12,6 +12,7 @@ import EventInclusionsTab from './EventInclusionsTab';
 import RelatedEventsField from './RelatedEventsField';
 import ExternalProductField from './ExternalProductField';
 import { eventsCatalogAPI } from './api';
+import { toApiEventPayload } from './adapters';
 
 const eventInformationApi = {
   list: (id) => eventsCatalogAPI.listInformation(id),
@@ -42,6 +43,7 @@ export default function EventEditorModal({
   allEventFilters,
   toggleTag,
   onPatchMedia,
+  onUploadImage,
   mediaSaving,
   mediaError,
   onPatchExternalProduct,
@@ -68,11 +70,12 @@ export default function EventEditorModal({
 
   // Снимок берём только после завершения загрузки, иначе ложный dirty при закрытии
   useEffect(() => {
-    if (open && !editLoading) snapshotRef.current = JSON.stringify(eventRef.current);
+    if (open && !editLoading) snapshotRef.current = JSON.stringify(toApiEventPayload(eventRef.current));
   }, [open, event?.id, editLoading]);
 
   const handleClose = () => {
-    if (snapshotRef.current && JSON.stringify(event) !== snapshotRef.current) {
+    if (mediaSaving) return;
+    if (snapshotRef.current && JSON.stringify(toApiEventPayload(event)) !== snapshotRef.current) {
       setShowDiscardConfirm(true);
       return;
     }
@@ -162,7 +165,7 @@ export default function EventEditorModal({
         size="xl"
       >
         {event && (
-          <form onSubmit={onSave} className="space-y-5">
+          <form onSubmit={(e) => mediaSaving ? e.preventDefault() : onSave(e)} className="space-y-5">
             {saveError && (
               <Alert tone="error">{saveError}</Alert>
             )}
@@ -254,6 +257,7 @@ export default function EventEditorModal({
                 mediaSaving={mediaSaving}
                 mediaError={mediaError}
                 onPatchMedia={onPatchMedia}
+                onUploadImage={onUploadImage}
               />
             )}
 
@@ -509,7 +513,7 @@ export default function EventEditorModal({
               </div>
             )}
 
-            <FormActions saving={saving} onCancel={handleClose} saveLabel={event?.id ? 'Сохранить' : 'Создать'} />
+            <FormActions saving={saving || mediaSaving} onCancel={handleClose} saveLabel={event?.id ? 'Сохранить' : 'Создать'} />
           </form>
         )}
       </Modal>
