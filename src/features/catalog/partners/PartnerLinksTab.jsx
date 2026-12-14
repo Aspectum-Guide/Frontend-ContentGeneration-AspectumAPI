@@ -119,7 +119,7 @@ function LinkRow({ partnerId, link, onChanged, onError }) {
     .join(' · ');
 
   return (
-    <div className={`flex flex-wrap gap-4 items-start border-t border-aspectum-border-subtle pt-3 ${link.is_active ? '' : 'opacity-60'}`}>
+    <div className="flex flex-wrap gap-4 items-start border-t border-aspectum-border-subtle pt-3">
       <LinkQr partnerId={partnerId} code={link.code} />
       <div className="min-w-0 flex-1 space-y-2 text-sm">
         <div className="flex flex-wrap items-center gap-2">
