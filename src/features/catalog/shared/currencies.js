@@ -2,8 +2,10 @@
  * Currency helpers for booking catalog forms / displays.
  */
 
+import { isRuContour } from '../../../config/runtime';
+
 export const CURRENCIES = ['EUR', 'USD', 'RUB'];
-export const DEFAULT_CURRENCY = 'EUR';
+export const DEFAULT_CURRENCY = isRuContour() ? 'RUB' : 'EUR';
 
 export function normalizeCurrency(value) {
   return String(value || DEFAULT_CURRENCY).toUpperCase();

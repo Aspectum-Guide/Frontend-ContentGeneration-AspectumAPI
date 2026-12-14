@@ -486,6 +486,7 @@ export default function BookingSetupWorkbenchPage() {
   const [priceConfirm, setPriceConfirm] = useState(null);
   const [uniformPrice, setUniformPrice] = useState('');
   const priceEditsRef = useRef(new Set());
+  const pricingLoadRef = useRef(null);
   const autoProvisionRef = useRef(new Set());
   const [savingRowId, setSavingRowId] = useState(null);
   const [matrixSavingKey, setMatrixSavingKey] = useState(null);
@@ -619,9 +620,13 @@ export default function BookingSetupWorkbenchPage() {
   }, []);
 
   const loadPricingData = useCallback(async (evId, tts, currency = DEFAULT_CURRENCY) => {
+    if (pricingLoadRef.current?.eventId !== evId) return;
+    const load = { eventId: evId };
+    pricingLoadRef.current = load;
     if (!evId || !tts.length) {
       setBasePrices([]);
       setSlotPricesList([]);
+      setBasePricesLoading(false);
       return;
     }
     setBasePricesLoading(true);
@@ -630,6 +635,7 @@ export default function BookingSetupWorkbenchPage() {
         ticketPricesAPI.list({ event: evId, page_size: 1000, is_active: 'true' }),
         eventTicketTypePricesAPI.list({ event: evId, page_size: 100 }),
       ]);
+      if (pricingLoadRef.current !== load) return;
       const prices = normalizeListResponse(pricesR?.data, ['results', 'data']);
       const bps = normalizeListResponse(baseR?.data, ['results', 'data']);
 
@@ -637,15 +643,12 @@ export default function BookingSetupWorkbenchPage() {
       setSlotPricesList(prices);
 
       setPriceByType((prev) => hydratePriceByType(tts, bps, prices, prev, priceEditsRef.current, currency));
-      if (!priceEditsRef.current.size) {
-        const cur = bps.find((b) => b.currency)?.currency || prices.find((p) => p.currency)?.currency;
-        if (cur) setPriceCurrency(normalizeCurrency(cur));
-      }
     } catch {
+      if (pricingLoadRef.current !== load) return;
       setBasePrices([]);
       setSlotPricesList([]);
     } finally {
-      setBasePricesLoading(false);
+      if (pricingLoadRef.current === load) setBasePricesLoading(false);
     }
   }, []);
 
@@ -770,24 +773,31 @@ export default function BookingSetupWorkbenchPage() {
     return () => { cancelled = true; };
   }, [eventId, loadAll]);
   useEffect(() => {
-    if (eventTicketTypes.length) loadPricingData(eventId, eventTicketTypes, priceCurrency);
-  }, [eventTicketTypes, eventId, loadPricingData, priceCurrency]);
-  useEffect(() => {
     if (eventId && eventTicketTypes.length) {
       loadPricePreview(eventId, allActiveSlots, eventTicketTypes);
     }
   }, [eventId, eventTicketTypes, allActiveSlots, loadPricePreview]);
 
   useEffect(() => {
+    pricingLoadRef.current = { eventId };
     priceEditsRef.current = new Set();
     autoProvisionRef.current = new Set();
     setPriceByType({});
+    setPriceCurrency(DEFAULT_CURRENCY);
+    setBasePrices([]);
+    setBasePricesLoading(false);
+    setSlotPricesList([]);
     setPriceError('');
     setPriceOk('');
     setPricePreview(null);
     setPricePreviewError('');
     setPriceDirtyTick((t) => t + 1);
+    return () => { pricingLoadRef.current = null; };
   }, [eventId]);
+
+  useEffect(() => {
+    if (eventTicketTypes.length) loadPricingData(eventId, eventTicketTypes);
+  }, [eventTicketTypes, eventId, loadPricingData]);
 
   useEffect(() => {
     const ids = globalEventTicketTypes.map((tt) => String(tt.id));
@@ -821,7 +831,7 @@ export default function BookingSetupWorkbenchPage() {
       for (const tt of eventTicketTypes) {
         const id = String(tt.id);
         priceEditsRef.current.add(id);
-        next[id] = { ...(next[id] || {}), price: value, currency: priceCurrency };
+        next[id] = { currency: priceCurrency, ...next[id], price: value };
       }
       return next;
     });
@@ -1469,7 +1479,7 @@ export default function BookingSetupWorkbenchPage() {
                                   step="0.01"
                                   min={0}
                                   value={row.price ?? ''}
-                                  onChange={(e) => setPriceForType(id, { price: e.target.value, currency: priceCurrency })}
+                                  onChange={(e) => setPriceForType(id, { price: e.target.value })}
                                   onBlur={() => handlePriceBlur(id)}
                                   placeholder="0.00"
                                   className="text-right"

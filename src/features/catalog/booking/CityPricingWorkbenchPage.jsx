@@ -296,7 +296,7 @@ export default function CityPricingWorkbenchPage() {
                       )}
                     </td>
                     <td className="px-3 py-2 text-right">
-                      <TextInput className="w-24 text-right" type="number" step="0.01" min={0} value={draft.price ?? ''} onChange={(e) => setDraft(row.key, { price: e.target.value })} placeholder={row.savedBase ? String(row.savedBase.base_price) : '—'} />
+                      <TextInput className="w-24 text-right" type="number" step="0.01" min={0} value={draft.price ?? ''} onChange={(e) => setDraft(row.key, { price: e.target.value, currency: ruMode ? 'RUB' : rowCurrency })} placeholder={row.savedBase ? String(row.savedBase.base_price) : '—'} />
                     </td>
                     <td className="px-3 py-2">
                       {ruMode ? (

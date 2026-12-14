@@ -227,7 +227,7 @@ export default function BasePricesCatalogPage() {
                   value={editing.currency}
                   onChange={(e) => setEditing((p) => ({ ...p, currency: e.target.value.toUpperCase() }))}
                   maxLength={3}
-                  placeholder="EUR"
+                  placeholder={DEFAULT_CURRENCY}
                 />
               </Field>
             </div>

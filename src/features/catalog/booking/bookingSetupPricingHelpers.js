@@ -54,7 +54,7 @@ export function getPriceRowStatus({
     return { kind: 'draft', label: 'черновик' };
   }
   if (savedBase) {
-    const cur = normalizeCurrency(savedBase.currency || row?.currency || 'EUR');
+    const cur = normalizeCurrency(savedBase.currency || row?.currency);
     return { kind: 'saved', label: `в БД: ${savedBase.base_price} ${cur}` };
   }
   if (rulesCount > 0) {
