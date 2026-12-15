@@ -128,24 +128,36 @@ export function useEventsCatalog() {
   const [mediaSaving, setMediaSaving] = useState(false);
   const [mediaError, setMediaError] = useState(null);
 
-  const patchEventMedia = useCallback(async (payload) => {
-    if (!editingEvent?.id) return;
+  const saveEventMedia = useCallback(async (request, errorMessage) => {
+    const eventId = editingEvent?.id;
+    if (!eventId || mediaSaving) return;
     try {
       setMediaSaving(true);
       setMediaError(null);
-      const r = await eventsCatalogAPI.setMedia(editingEvent.id, payload);
-      const d = r?.data || {};
-      setEditingEvent((prev) => mergeEventWithDetail(prev, {
-        image_url: d.image_url ?? prev?.image_url,
-        image_copyright: d.image_copyright ?? prev?.image_copyright,
-        media: d.media ?? prev?.media,
-      }));
+      const { data } = await request(eventId);
+      const mediaUpdate = {
+        image_url: data.image_url,
+        image_copyright: data.image_copyright,
+        media: data.media,
+      };
+      setEditingEvent((prev) => prev?.id === eventId ? { ...prev, ...mediaUpdate } : prev);
+      setEvents((prev) => prev.map((row) => row.id === eventId ? { ...row, ...mediaUpdate } : row));
     } catch (err) {
-      setMediaError(parseApiError(err, 'Ошибка сохранения медиа'));
+      setMediaError({ eventId, message: parseApiError(err, errorMessage) });
     } finally {
       setMediaSaving(false);
     }
-  }, [editingEvent?.id]);
+  }, [editingEvent?.id, mediaSaving]);
+
+  const patchEventMedia = useCallback((payload) => saveEventMedia(
+    (id) => eventsCatalogAPI.setMedia(id, payload),
+    'Ошибка сохранения медиа',
+  ), [saveEventMedia]);
+
+  const uploadEventImage = useCallback((field, file) => saveEventMedia(
+    (id) => eventsCatalogAPI.uploadImage(id, field, file),
+    'Ошибка загрузки изображения',
+  ), [saveEventMedia]);
 
   const setEventMedia = useCallback(async (imageId) => {
     await patchEventMedia({ image_id: imageId });
@@ -272,9 +284,10 @@ export function useEventsCatalog() {
     allEventFilters,
     toggleTag,
     patchEventMedia,
+    uploadEventImage,
     setEventMedia,
     mediaSaving,
-    mediaError,
+    mediaError: mediaError?.eventId === editingEvent?.id ? mediaError?.message : null,
     patchExternalProduct,
     externalProductSaving,
     externalProductError,

@@ -264,6 +264,7 @@ export default function EventsCatalogPage() {
         allEventFilters={e.allEventFilters}
         toggleTag={e.toggleTag}
         onPatchMedia={e.patchEventMedia}
+        onUploadImage={e.uploadEventImage}
         mediaSaving={e.mediaSaving}
         mediaError={e.mediaError}
         onPatchExternalProduct={e.patchExternalProduct}

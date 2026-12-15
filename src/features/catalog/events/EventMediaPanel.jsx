@@ -7,7 +7,7 @@ import AudioPlayer from '../shared/components/AudioPlayer';
 import { getMultiLangValue } from '../shared/i18n';
 import { useAppLanguages } from '../../../hooks/useAppLanguages';
 
-function ImageBlock({ label, url, onPick, onClear, disabled, hint }) {
+function ImageBlock({ label, url, onPick, onClear, onUpload, disabled, hint }) {
   return (
     <div className="space-y-2">
       <p className="text-sm font-medium text-aspectum-text-strong">{label}</p>
@@ -29,9 +29,25 @@ function ImageBlock({ label, url, onPick, onClear, disabled, hint }) {
           Не выбрано
         </div>
       )}
-      <Button type="button" variant="soft" size="md" onClick={onPick} disabled={disabled}>
-        <Glyph name="🖼" /> Выбрать из Wikimedia Commons
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <FileButton
+          accept="image/*"
+          variant="soft"
+          size="md"
+          disabled={disabled}
+          aria-label={`Загрузить файл — ${label}`}
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (file) onUpload(file);
+          }}
+        >
+          Загрузить файл
+        </FileButton>
+        <Button type="button" variant="soft" size="md" onClick={onPick} disabled={disabled}>
+          <Glyph name="🖼" /> Выбрать из Wikimedia Commons
+        </Button>
+      </div>
       {hint && <p className="text-xs text-aspectum-text-disabled">{hint}</p>}
     </div>
   );
@@ -43,6 +59,7 @@ export default function EventMediaPanel({
   mediaSaving,
   mediaError,
   onPatchMedia,
+  onUploadImage,
 }) {
   const { languages: appLanguages } = useAppLanguages();
   const languageOptions = appLanguages.map((language) => language.code);
@@ -102,6 +119,7 @@ export default function EventMediaPanel({
       {(mediaError || audioError) && (
         <Alert tone="error">{mediaError || audioError}</Alert>
       )}
+      {mediaSaving && <p role="status" className="text-sm text-aspectum-text-muted">Сохранение медиа…</p>}
 
       <ImageBlock
         label="Обложка"
@@ -109,6 +127,7 @@ export default function EventMediaPanel({
         disabled={disabled || mediaSaving}
         hint="Основное изображение события в приложении."
         onPick={() => setCommonsTarget('cover')}
+        onUpload={(file) => onUploadImage('image_id', file)}
         onClear={() => onPatchMedia?.({ image_id: null })}
       />
 
@@ -118,6 +137,7 @@ export default function EventMediaPanel({
         disabled={disabled || mediaSaving}
         hint="Дополнительное изображение (EventMedia.title)."
         onPick={() => setCommonsTarget('title')}
+        onUpload={(file) => onUploadImage('title_image_id', file)}
         onClear={() => onPatchMedia?.({ title_image_id: null })}
       />
 
