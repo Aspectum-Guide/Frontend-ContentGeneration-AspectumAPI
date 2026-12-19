@@ -5,6 +5,9 @@ import {
   diffLines,
   diffWords,
   errorUnits,
+  formatBytes,
+  guideUnitLabel,
+  guideValueText,
   isPreviewReady,
   moderationErrorText,
   photoChanges,
@@ -13,7 +16,9 @@ import {
   queueItemPath,
   resolutionsFor,
   sortQueue,
+  staleLabel,
   textChanges,
+  threadPath,
   ticketChanges,
   unitLabel,
   unitLines,
@@ -217,5 +222,38 @@ describe('предпросмотр', () => {
     expect(isPreviewReady({ ...ready, origin: 'https://evil.example' }, 'https://dev3.aspectum-guide.ru', frame)).toBe(false);
     expect(isPreviewReady({ ...ready, source: {} }, 'https://dev3.aspectum-guide.ru', frame)).toBe(false);
     expect(isPreviewReady({ ...ready, data: { type: 'other' } }, 'https://dev3.aspectum-guide.ru', frame)).toBe(false);
+  });
+});
+
+describe('гиды мест и экспонатов', () => {
+  it('части гида подписаны полем и языком', () => {
+    expect(guideUnitLabel('title.ru')).toBe('Название · RU');
+    expect(guideUnitLabel('info.date')).toBe('Датировка');
+    expect(guideUnitLabel('info.technique.en')).toBe('Материал и техника · EN');
+    expect(guideUnitLabel('chapters.5f0c.text.de')).toBe('Глава: текст · DE');
+    expect(guideUnitLabel('chapters.5f0c.title.ru')).toBe('Глава: название · RU');
+    expect(unitLabel('description.it')).toBe('Описание · IT');
+    // Части предложений и страниц подписаны как раньше.
+    expect(unitLabel('title')).toBe('Название');
+  });
+
+  it('размер — ширина × высота, пусто — пустая строка', () => {
+    expect(guideValueText('info.size', { w: 54, h: 75.5 })).toBe('54 × 75.5');
+    expect(guideValueText('title.ru', 'Портрет')).toBe('Портрет');
+    expect(guideValueText('info.date', null)).toBe('');
+  });
+
+  it('правка гида открывается своей страницей, нити — по типу', () => {
+    expect(queueItemPath({ type: 'guide', id: 'g1' })).toBe('/catalog/suppliers/guides/g1');
+    expect(threadPath({ type: 'guide', id: 'g1', partner_id: 'p1' })).toBe('/catalog/suppliers/guides/g1');
+    expect(threadPath({ type: 'tour', id: 't1', partner_id: 'p1' })).toBe('/catalog/suppliers/t1');
+    expect(threadPath({ type: 'page', id: 'p1', partner_id: 'p1' })).toBe('/catalog/suppliers/pages/p1');
+    expect(threadPath({ type: 'museum', id: 'm1', partner_id: 'p1' })).toBe('/catalog/suppliers/threads/museum/m1?partner=p1');
+  });
+
+  it('языки без переозвучки и размер файла по-человечески', () => {
+    expect(staleLabel(['ru', 'en'])).toBe('RU, EN');
+    expect(formatBytes(2.5 * 1024 * 1024)).toBe('2,5 МБ');
+    expect(formatBytes(2048)).toBe('2 КБ');
   });
 });

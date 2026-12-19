@@ -10,6 +10,7 @@ import { normalizeListResponse } from '../shared/normalize';
 import MergeHistory from './MergeHistory';
 import ModerationDiff from './ModerationDiff';
 import PreviewPanel from './PreviewPanel';
+import ReviewThread from './ReviewThread';
 import {
   KIND_LABELS,
   buildPreviewMessage,
@@ -723,6 +724,8 @@ export default function TourReviewPage() {
               <div className="text-xs text-gray-600">Последний комментарий: {draft.moderator_comment}</div>
             ) : null}
           </Section>
+
+          <ReviewThread type="tour" id={draftId} version={historyVersion} />
 
           {draft.event_id ? (
             <MergeHistory

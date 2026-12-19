@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import apiClient from './client';
-import { partnerModerationAPI, partnerPagesAdminAPI, partnerToursAdminAPI } from './partners';
+import {
+  partnerGuidesAdminAPI,
+  partnerModerationAPI,
+  partnerPagesAdminAPI,
+  partnerThreadsAPI,
+  partnerToursAdminAPI,
+} from './partners';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -80,5 +86,45 @@ describe('partnerPagesAdminAPI', () => {
       ['/partners/admin/pages/p1/approve/', {}],
       ['/partners/admin/pages/p1/request-changes/', { comment: 'Нужен логотип' }],
     ]);
+  });
+});
+
+describe('partnerGuidesAdminAPI и переписка', () => {
+  it('правка гида: diff, одобрение с решениями, возврат и переозвучка', async () => {
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ data: {} });
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: {} });
+
+    await partnerGuidesAdminAPI.diff('g1');
+    await partnerGuidesAdminAPI.approve('g1', { resolutions: { 'title.ru': 'live' } });
+    await partnerGuidesAdminAPI.requestChanges('g1', 'Уточните датировку');
+    await partnerGuidesAdminAPI.voice('g1');
+
+    expect(get).toHaveBeenCalledWith('/partners/admin/guides/g1/diff/');
+    expect(post).toHaveBeenNthCalledWith(1, '/partners/admin/guides/g1/approve/', { resolutions: { 'title.ru': 'live' } });
+    expect(post).toHaveBeenNthCalledWith(2, '/partners/admin/guides/g1/request-changes/', { comment: 'Уточните датировку' });
+    expect(post).toHaveBeenNthCalledWith(3, '/partners/admin/guides/g1/voice/', {});
+  });
+
+  it('сообщение без файлов — JSON, с файлами — multipart; у музея партнёр в адресе', async () => {
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: {} });
+    const file = new File(['glb'], 'hall.glb');
+
+    await partnerThreadsAPI.send('guide', 'g1', { text: 'Готово' });
+    await partnerThreadsAPI.send('museum', 'm1', { text: 'Схема', files: [file], partnerId: 'p1' });
+
+    expect(post).toHaveBeenNthCalledWith(1, '/partners/admin/reviews/guide/g1/messages/', { text: 'Готово' }, { params: {} });
+    const [url, form, options] = post.mock.calls[1];
+    expect(url).toBe('/partners/admin/reviews/museum/m1/messages/');
+    expect(form.get('text')).toBe('Схема');
+    expect(form.getAll('files')).toHaveLength(1);
+    expect(options.params).toEqual({ partner: 'p1' });
+  });
+
+  it('нити без ответа', async () => {
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ data: {} });
+
+    await partnerThreadsAPI.list({ unanswered: 1 });
+
+    expect(get).toHaveBeenCalledWith('/partners/admin/threads/', { params: { unanswered: 1 } });
   });
 });

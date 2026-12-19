@@ -6,6 +6,7 @@ import { parseApiError } from '../../../utils/apiError';
 import MergeHistory from './MergeHistory';
 import ModerationDiff from './ModerationDiff';
 import PreviewPanel from './PreviewPanel';
+import ReviewThread from './ReviewThread';
 import {
   buildPreviewMessage,
   errorCode,
@@ -357,6 +358,8 @@ export default function PartnerPageReviewPage() {
             </button>
             {page.moderator_comment ? <div className="text-xs text-gray-600">Последний комментарий: {page.moderator_comment}</div> : null}
           </Box>
+
+          <ReviewThread type="page" id={partnerId} version={historyVersion} />
 
           <MergeHistory
             load={() => partnerPagesAdminAPI.history(partnerId)}

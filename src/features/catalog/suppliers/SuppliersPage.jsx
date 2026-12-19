@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { partnerModerationAPI, partnersAdminAPI, partnerToursAdminAPI } from '../../../api/partners';
+import { partnerModerationAPI, partnersAdminAPI, partnerThreadsAPI, partnerToursAdminAPI } from '../../../api/partners';
 import Layout from '../../../components/Layout';
 import { parseApiError } from '../../../utils/apiError';
 import CatalogPageHeader from '../shared/components/CatalogPageHeader';
-import { KIND_LABELS, queueItemPath, sortQueue, unitLabel } from './moderation';
+import { KIND_LABELS, THREAD_LABELS, queueItemPath, sortQueue, threadPath, unitLabel } from './moderation';
 import { TOUR_STATUSES, formatDate, pickText } from './tourFormat';
 
 /**
  * «Поставщики»: всё, что прислали партнёры из кабинета. Сверху — общая
- * очередь «На модерации» (экскурсии, входные билеты и страницы партнёров
- * вместе, старые заявки первыми), ниже — все предложения и папки по
+ * очередь «На модерации» (экскурсии, входные билеты, страницы партнёров и
+ * правки гидов вместе, старые заявки первыми), «Сообщения партнёров» (нити,
+ * где последнее слово за партнёром), ниже — все предложения и папки по
  * организациям. Модератор открывает заявку, видит «было → стало»,
  * привязывает к городу, местам и тегам и публикует или возвращает с
  * комментарием; может и завести экскурсию за партнёра. Без модерации на
@@ -20,7 +21,8 @@ export default function SuppliersPage() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const partnerFilter = params.get('partner') || '';
-  const queueOnly = !partnerFilter && params.get('all') !== '1';
+  const threadsView = !partnerFilter && params.get('threads') === '1';
+  const queueOnly = !partnerFilter && !threadsView && params.get('all') !== '1';
   const [rows, setRows] = useState([]);
   const [partners, setPartners] = useState([]);
   const [queue, setQueue] = useState(0);
@@ -29,16 +31,22 @@ export default function SuppliersPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [creatingFor, setCreatingFor] = useState('');
+  const [threads, setThreads] = useState(null);
+  const [unanswered, setUnanswered] = useState(0);
 
   const load = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
       const query = partnerFilter ? { partner: partnerFilter } : queueOnly ? { status: 'submitted' } : {};
-      const [response, moderation] = await Promise.all([
+      const [response, moderation, open] = await Promise.all([
         partnerToursAdminAPI.list(query),
         partnerModerationAPI.queue({ status: 'submitted' }).catch(() => null),
+        // Старый сервер без переписки — папки «Сообщения партнёров» нет.
+        partnerThreadsAPI.list({ unanswered: 1 }).catch(() => null),
       ]);
+      setThreads(Array.isArray(open?.data?.results) ? open.data.results : null);
+      setUnanswered(open?.data?.unanswered || 0);
       const data = response?.data || {};
       setRows(Array.isArray(data.results) ? data.results : []);
       setPartners(Array.isArray(data.partners) ? data.partners : []);
@@ -98,12 +106,15 @@ export default function SuppliersPage() {
     <Layout>
       <CatalogPageHeader
         title="Поставщики"
-        description="Что прислали партнёры из кабинета: экскурсии, входные билеты и страницы партнёров — модерация, «было → стало», публикация."
+        description="Что прислали партнёры из кабинета: экскурсии, входные билеты, страницы партнёров и гиды — модерация, «было → стало», публикация, переписка."
       />
       <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4">
         <aside className="bg-white rounded-xl border border-gray-200 p-3 space-y-1 h-fit">
           {folder(queueOnly, 'На модерации', queue, () => setParams({}), true)}
-          {folder(!queueOnly && !partnerFilter, 'Все предложения', null, () => setParams({ all: '1' }))}
+          {threads
+            ? folder(threadsView, 'Сообщения партнёров', unanswered, () => setParams({ threads: '1' }), true)
+            : null}
+          {folder(!queueOnly && !threadsView && !partnerFilter, 'Все предложения', null, () => setParams({ all: '1' }))}
           <div className="pt-2 mt-2 border-t border-gray-100 text-xs uppercase tracking-wide text-gray-400 px-3">
             Партнёры
           </div>
@@ -147,6 +158,8 @@ export default function SuppliersPage() {
           {error && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
           {loading ? (
             <div className="p-6 text-sm text-gray-500">Загружаем…</div>
+          ) : threadsView ? (
+            <PartnerThreads items={threads || []} onOpen={(thread) => navigate(threadPath(thread))} />
           ) : queueOnly && queueItems ? (
             <ModerationQueue items={queueItems} onOpen={(item) => navigate(queueItemPath(item))} />
           ) : rows.length ? (
@@ -199,7 +212,7 @@ export function ModerationQueue({ items, onOpen }) {
   return (
     <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
       {items.map((item) => {
-        const changed = (item.changed_units || []).map((unit) => unitLabel(unit).toLowerCase());
+        const changed = [...new Set((item.changed_units || []).map((unit) => unitLabel(unit).toLowerCase()))];
         return (
           <button
             type="button"
@@ -208,7 +221,13 @@ export function ModerationQueue({ items, onOpen }) {
             className="w-full flex items-center gap-3 p-3 text-left hover:bg-gray-50"
           >
             <div className="w-24 h-16 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0 flex items-center justify-center text-xs text-gray-400">
-              {item.cover_url ? <img src={item.cover_url} alt="" className="w-full h-full object-cover" /> : item.type === 'page' ? 'страница' : null}
+              {item.cover_url ? (
+                <img src={item.cover_url} alt="" className="w-full h-full object-cover" />
+              ) : item.type === 'page' ? (
+                'страница'
+              ) : item.type === 'guide' ? (
+                'гид'
+              ) : null}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 min-w-0">
@@ -235,6 +254,42 @@ export function ModerationQueue({ items, onOpen }) {
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** Нити переписки, где последнее слово за партнёром: свежие сверху. */
+export function PartnerThreads({ items, onOpen }) {
+  if (!items.length) {
+    return <div className="bg-white rounded-xl border border-gray-200 p-6 text-sm text-gray-500">Все сообщения партнёров отвечены.</div>;
+  }
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
+      {items.map((thread) => (
+        <button
+          type="button"
+          key={`${thread.type}-${thread.id}-${thread.partner_id}`}
+          onClick={() => onOpen(thread)}
+          className="w-full flex items-start gap-3 p-3 text-left hover:bg-gray-50"
+        >
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[11px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 flex-shrink-0">
+                {THREAD_LABELS[thread.type] || thread.type}
+              </span>
+              <span className="text-sm font-semibold text-gray-900 truncate">{thread.title || thread.partner_name}</span>
+            </div>
+            <div className="text-xs text-gray-500 truncate">
+              {thread.partner_name}
+              {thread.last_at ? ` · ${formatDate(thread.last_at)}` : ''}
+            </div>
+            {thread.last_text ? <div className="text-sm text-gray-700 line-clamp-2 mt-0.5">{thread.last_text}</div> : null}
+          </div>
+          {thread.unread ? (
+            <span className="text-xs px-2 py-0.5 rounded-full bg-blue-600 text-white flex-shrink-0">{thread.unread}</span>
+          ) : null}
+        </button>
+      ))}
     </div>
   );
 }

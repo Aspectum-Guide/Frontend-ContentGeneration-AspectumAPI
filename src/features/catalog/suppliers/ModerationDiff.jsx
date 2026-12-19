@@ -1,5 +1,8 @@
 import {
   diffLines,
+  diffWords,
+  guideValueText,
+  isGuideUnit,
   isPhotoUnit,
   isSinglePhotoUnit,
   isTextUnit,
@@ -65,6 +68,17 @@ function Lines({ lines }) {
 
 /** Что поменялось в одной части: before — на сайте сейчас, after — версия партнёра. */
 export function UnitChange({ unit, before, after, photoMeta, ctx }) {
+  if (isGuideUnit(unit)) {
+    const from = guideValueText(unit, before);
+    const to = guideValueText(unit, after);
+    if (from === to) return <div className="text-xs text-gray-400">Без изменений.</div>;
+    if (!to) return <del className="text-sm bg-red-50 text-red-700 whitespace-pre-wrap">{from}</del>;
+    return (
+      <div className="text-sm">
+        <Words parts={diffWords(from, to)} />
+      </div>
+    );
+  }
   if (isTextUnit(unit)) {
     const changes = textChanges(before, after);
     if (!changes.length) return <div className="text-xs text-gray-400">Без изменений.</div>;
@@ -180,6 +194,9 @@ export default function ModerationDiff({
             >
               <div className="text-sm font-medium text-gray-800">
                 {row.label || unitLabel(row.unit)}
+                {row.lang && row.label ? (
+                  <span className="ml-1.5 text-[11px] font-semibold text-gray-400">{String(row.lang).toUpperCase()}</span>
+                ) : null}
                 {row.conflict ? (
                   <span className="ml-2 text-[11px] px-1.5 py-0.5 rounded bg-amber-200 text-amber-900">конфликт</span>
                 ) : row.staff_changed ? (

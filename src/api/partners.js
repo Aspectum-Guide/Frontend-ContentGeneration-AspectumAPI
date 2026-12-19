@@ -105,3 +105,39 @@ export const partnerPagesAdminAPI = {
   searchPlaces: (partnerId, q, lang = 'ru') =>
     apiClient.get(`/partners/${partnerId}/page/places/`, { params: { q, lang } }),
 };
+
+// Гиды мест и экспонатов музея, которые правит партнёр (docs/PARTNER_STUDIO.md, «Гид и музей»).
+export const partnerGuidesAdminAPI = {
+  // Гид в каталоге (live) и правка партнёра (draft), audio, voicing_stale.
+  get: (id) => apiClient.get(`/partners/admin/guides/${id}/`),
+  update: (id, data) => apiClient.patch(`/partners/admin/guides/${id}/`, { data }),
+  // { rows: [{ unit, label, lang, live, draft, base, changed, conflict, staff_changed }], event, voicing_stale }.
+  diff: (id) => apiClient.get(`/partners/admin/guides/${id}/diff/`),
+  approve: (id, body = {}) => apiClient.post(`/partners/admin/guides/${id}/approve/`, body),
+  requestChanges: (id, comment) => apiClient.post(`/partners/admin/guides/${id}/request-changes/`, { comment }),
+  history: (id) => apiClient.get(`/partners/admin/guides/${id}/history/`),
+  // Переозвучить экспонат (языки с пометкой «нужна переозвучка», бесплатная модель, в фоне) → 202 { queued }.
+  voice: (id) => apiClient.post(`/partners/admin/guides/${id}/voice/`, {}),
+};
+
+// Переписка с партнёрами: нить — тип (tour, page, guide, museum, general) и id цели.
+export const partnerThreadsAPI = {
+  // ?unanswered=1 — где последнее слово за партнёром.
+  list: (params) => apiClient.get('/partners/admin/threads/', { params }),
+  messages: (type, id, partnerId) =>
+    apiClient.get(`/partners/admin/reviews/${type}/${id}/messages/`, { params: partnerId ? { partner: partnerId } : {} }),
+  send: (type, id, { text = '', files = [], partnerId } = {}) => {
+    const params = partnerId ? { partner: partnerId } : {};
+    if (!files.length) {
+      return apiClient.post(`/partners/admin/reviews/${type}/${id}/messages/`, { text }, { params });
+    }
+    const form = new FormData();
+    form.append('text', text);
+    files.forEach((file) => form.append('files', file));
+    return apiClient.post(`/partners/admin/reviews/${type}/${id}/messages/`, form, {
+      params,
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 300000,
+    });
+  },
+};

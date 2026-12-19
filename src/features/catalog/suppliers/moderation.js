@@ -27,7 +27,57 @@ export const KIND_LABELS = {
   tour: 'Экскурсия',
   admission: 'Входной билет',
   page: 'Страница партнёра',
+  place: 'Гид места',
+  exhibit: 'Экспонат',
+  guide: 'Гид',
 };
+
+// ── гиды мест и экспонатов ────────────────────────────────────────────────────
+
+// Части гида с сервера: title.ru, description.en, info.author.ru, info.date,
+// info.size, chapters.<id главы>.text.ru (services/guides.py).
+const GUIDE_FIELDS = {
+  title: 'Название',
+  description: 'Описание',
+  'info.author': 'Автор',
+  'info.author_life': 'Годы жизни автора',
+  'info.date': 'Датировка',
+  'info.technique': 'Материал и техника',
+  'info.size': 'Размер, см',
+  'info.inventory': 'Инвентарный номер',
+};
+
+export const isGuideUnit = (unit) => typeof unit === 'string' && unit.includes('.');
+
+/** «Глава: текст · EN», «Датировка», «Название · RU». */
+export function guideUnitLabel(unit) {
+  const parts = String(unit || '').split('.');
+  let label;
+  let lang = null;
+  if (parts[0] === 'chapters' && parts.length === 4) {
+    label = parts[2] === 'title' ? 'Глава: название' : 'Глава: текст';
+    lang = parts[3];
+  } else if (parts[0] === 'info') {
+    label = GUIDE_FIELDS[`info.${parts[1]}`] || unit;
+    lang = parts[2] || null;
+  } else {
+    label = GUIDE_FIELDS[parts[0]] || unit;
+    lang = parts[1] || null;
+  }
+  return lang ? `${label} · ${lang.toUpperCase()}` : label;
+}
+
+/** Значение части гида строкой: размер — «54 × 75», остальное как есть. */
+export function guideValueText(unit, value) {
+  if (value == null) return '';
+  if (String(unit).endsWith('info.size') && typeof value === 'object') {
+    return [value.w, value.h].filter((n) => n != null).join(' × ');
+  }
+  return typeof value === 'object' ? JSON.stringify(value) : String(value);
+}
+
+/** Языки, где текст гида новее звука, — подписью «RU, EN». */
+export const staleLabel = (langs) => (langs || []).map((lang) => String(lang).toUpperCase()).join(', ');
 
 // Части, где значение — фото (id или список id).
 export const PHOTO_UNITS = new Set(['cover', 'gallery', 'logo', 'page_cover', 'photos']);
@@ -35,7 +85,7 @@ const SINGLE_PHOTO_UNITS = new Set(['cover', 'logo', 'page_cover']);
 // Многоязычные тексты.
 const TEXT_UNITS = new Set(['title', 'description', 'page_description']);
 
-export const unitLabel = (unit) => UNIT_LABELS[unit] || unit;
+export const unitLabel = (unit) => UNIT_LABELS[unit] || (isGuideUnit(unit) ? guideUnitLabel(unit) : unit);
 
 export const isPhotoUnit = (unit) => PHOTO_UNITS.has(unit);
 export const isSinglePhotoUnit = (unit) => SINGLE_PHOTO_UNITS.has(unit);
@@ -301,8 +351,35 @@ export function sortQueue(items) {
   });
 }
 
-export const queueItemPath = (item) =>
-  item.type === 'page' ? `/catalog/suppliers/pages/${item.partner_id}` : `/catalog/suppliers/${item.id}`;
+export const queueItemPath = (item) => {
+  if (item.type === 'page') return `/catalog/suppliers/pages/${item.partner_id}`;
+  if (item.type === 'guide') return `/catalog/suppliers/guides/${item.id}`;
+  return `/catalog/suppliers/${item.id}`;
+};
+
+/** Куда ведёт нить переписки: правка — её страница модерации, музей и общее — страница нити. */
+export function threadPath(thread) {
+  if (thread.type === 'tour') return `/catalog/suppliers/${thread.id}`;
+  if (thread.type === 'guide') return `/catalog/suppliers/guides/${thread.id}`;
+  if (thread.type === 'page') return `/catalog/suppliers/pages/${thread.partner_id || thread.id}`;
+  return `/catalog/suppliers/threads/${thread.type}/${thread.id}?partner=${thread.partner_id}`;
+}
+
+export const THREAD_LABELS = {
+  tour: 'Предложение',
+  page: 'Страница',
+  guide: 'Гид',
+  museum: 'Музей: план, модель, скан',
+  general: 'Общий вопрос',
+};
+
+/** Размер файла по-человечески: 2,4 МБ. */
+export function formatBytes(bytes) {
+  const n = Number(bytes) || 0;
+  if (n >= 1024 * 1024) return `${(n / 1024 / 1024).toLocaleString('ru-RU', { maximumFractionDigits: 1 })} МБ`;
+  if (n >= 1024) return `${Math.round(n / 1024)} КБ`;
+  return `${n} Б`;
+}
 
 // ── предпросмотр на сайте ─────────────────────────────────────────────────────
 

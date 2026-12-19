@@ -73,6 +73,8 @@ const PartnerDetail = lazyPage(() => import('./pages/catalog/PartnerDetail'));
 const SuppliersCatalog = lazyPage(() => import('./pages/catalog/SuppliersCatalog'));
 const SupplierTourReview = lazyPage(() => import('./pages/catalog/SupplierTourReview'));
 const SupplierPageReview = lazyPage(() => import('./pages/catalog/SupplierPageReview'));
+const SupplierGuideReview = lazyPage(() => import('./pages/catalog/SupplierGuideReview'));
+const SupplierThread = lazyPage(() => import('./pages/catalog/SupplierThread'));
 const UserSubscriptionsWorkbench = lazyPage(() => import('./pages/catalog/UserSubscriptionsWorkbench'));
 const CodeUsageLogsCatalog = lazyPage(() => import('./pages/catalog/CodeUsageLogsCatalog'));
 const CitySubscriptionsCatalog = lazyPage(() => import('./pages/catalog/CitySubscriptionsCatalog'));
@@ -288,6 +290,14 @@ const allRoutes = [
   {
     path: '/catalog/suppliers/pages/:partnerId',
     element: <ProtectedRoute><ErrorBoundary><SupplierPageReview /></ErrorBoundary></ProtectedRoute>,
+  },
+  {
+    path: '/catalog/suppliers/guides/:draftId',
+    element: <ProtectedRoute><ErrorBoundary><SupplierGuideReview /></ErrorBoundary></ProtectedRoute>,
+  },
+  {
+    path: '/catalog/suppliers/threads/:type/:id',
+    element: <ProtectedRoute><ErrorBoundary><SupplierThread /></ErrorBoundary></ProtectedRoute>,
   },
   {
     path: '/catalog/suppliers/:draftId',
