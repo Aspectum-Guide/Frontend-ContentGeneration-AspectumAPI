@@ -8,6 +8,7 @@ import { downloadBlob, formatDate } from './partnerFormat';
 const BUTTON = 'px-3 py-1.5 text-xs font-medium rounded-md border border-aspectum-border bg-aspectum-surface hover:bg-aspectum-surface-muted disabled:opacity-50';
 const PERIOD_BUTTON = 'px-3 py-2 text-sm font-medium rounded-lg border border-aspectum-border bg-aspectum-surface hover:bg-aspectum-surface-muted disabled:opacity-50';
 const PRIMARY = 'px-3 py-2 text-sm font-medium rounded-lg bg-aspectum-primary text-aspectum-on-accent hover:bg-aspectum-primary-hover disabled:opacity-50';
+const SELECT_CLASS = 'px-3 py-2 border border-aspectum-border rounded-lg text-sm bg-aspectum-surface focus:ring-2 focus:ring-aspectum-focus outline-none';
 const DEVICE_LABELS = { ios: 'iPhone', android: 'Android', desktop: 'компьютер', other: 'другое' };
 // Свой код: как у сервера — 6–8 знаков, заглавные латинские буквы и цифры без I, O, 0, 1.
 const CUSTOM_CODE_RE = /^[A-HJ-NP-Z2-9]{6,8}$/;
@@ -75,7 +76,90 @@ function DailyBars({ days }) {
   );
 }
 
-function LinkRow({ partnerId, link, onChanged, onError }) {
+function codeTitle(code) {
+  const opens = code.access_mode === 'choose_city' ? 'город на выбор' : code.label || 'код';
+  return `${code.code} · ${opens}`;
+}
+
+// Подарок за вход на сайте (RU-контур, AspectumAPI docs/PARTNER_LINKS.md
+// «Подарок»): какой код партнёра сайт активирует тому, кто пришёл по ссылке и
+// вошёл, и сколько подарков в день.
+function GiftSettings({ link, codes, busy, onSave }) {
+  const [limit, setLimit] = useState(link.gift_daily_limit ?? '');
+
+  useEffect(() => setLimit(link.gift_daily_limit ?? ''), [link.gift_daily_limit]);
+
+  const value = link.gift === 'code' ? `code:${link.gift_code || ''}` : link.gift;
+  // Действующие коды партнёра и уже выбранный (даже если он закончился).
+  const choices = codes.filter((code) => code.can_be_used || code.code === link.gift_code);
+  if (link.gift === 'code' && link.gift_code && !choices.some((code) => code.code === link.gift_code)) {
+    choices.push({ code: link.gift_code, label: '', can_be_used: false });
+  }
+  const savedLimit = link.gift_daily_limit ?? '';
+  const limitChanged = String(limit) !== String(savedLimit);
+  const limitInvalid = limit !== '' && !(Number(limit) >= 1);
+
+  const change = (e) => {
+    const next = e.target.value;
+    if (next.startsWith('code:')) onSave({ gift: 'code', gift_code: next.slice(5) });
+    else onSave({ gift: next });
+  };
+
+  let effect;
+  if (link.gift === 'none') {
+    effect = 'Без подарка: человек только закрепляется за партнёром.';
+  } else if (link.gift_effective_code) {
+    effect = `Сейчас дарим код ${link.gift_effective_code}.`;
+  } else if (link.gift === 'code') {
+    effect = 'Выбранный код закончился или выключен — подарка нет, пока не выберете другой.';
+  } else {
+    effect = 'У партнёра нет действующего многоразового кода — подарка нет. Создайте постоянный код на вкладке «Коды».';
+  }
+
+  return (
+    <div className="rounded-lg bg-aspectum-warning-soft border border-aspectum-warning-border p-3 space-y-2">
+      <div className="flex flex-wrap items-end gap-3">
+        <Field label="Подарок за вход на сайте">
+          <select className={SELECT_CLASS} value={value} onChange={change} disabled={busy}>
+            <option value="default">Постоянный код партнёра</option>
+            {choices.map((code) => (
+              <option key={code.code} value={`code:${code.code}`}>
+                {codeTitle(code)}{code.can_be_used ? '' : ' (не действует)'}
+              </option>
+            ))}
+            <option value="none">Без подарка</option>
+          </select>
+        </Field>
+        <form
+          className="flex items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!limitInvalid) onSave({ gift_daily_limit: limit === '' ? null : Number(limit) });
+          }}
+        >
+          <Field label="Подарков в день" error={limitInvalid ? 'Целое число от 1' : ''}>
+            <TextInput
+              type="number"
+              min={1}
+              value={limit}
+              onChange={(e) => setLimit(e.target.value)}
+              placeholder="без ограничения"
+            />
+          </Field>
+          {limitChanged ? (
+            <button type="submit" className={BUTTON} disabled={busy || limitInvalid}>Сохранить</button>
+          ) : null}
+        </form>
+      </div>
+      <div className="text-xs text-aspectum-text-subtle">
+        {effect} Подарено: за период <b>{link.gifts ?? 0}</b>, сегодня {link.gifts_today ?? 0}, всего{' '}
+        {link.gifts_total ?? 0}.
+      </div>
+    </div>
+  );
+}
+
+function LinkRow({ partnerId, link, codes, giftsEnabled, onChanged, onError }) {
   const [label, setLabel] = useState(link.label);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -153,6 +237,7 @@ function LinkRow({ partnerId, link, onChanged, onError }) {
           {devices ? ` · ${devices}` : ''}
           {link.last_visit_at ? ` · последний переход ${formatDate(link.last_visit_at, true)}` : ''}
         </div>
+        {giftsEnabled ? <GiftSettings link={link} codes={codes} busy={busy} onSave={save} /> : null}
         <div className="flex flex-wrap gap-2">
           <button type="button" className={BUTTON} onClick={() => download('svg')}>QR для печати (SVG)</button>
           <button type="button" className={BUTTON} onClick={() => download('png')}>QR картинкой (PNG)</button>
@@ -167,10 +252,13 @@ function LinkRow({ partnerId, link, onChanged, onError }) {
 
 // QR-ссылки стоек партнёра (AspectumAPI docs/PARTNER_LINKS.md): короткий адрес
 // /q/<код> на табличке. Переход считается, а кто после него вошёл или
-// зарегистрировался, закрепляется за партнёром, как по партнёрскому коду.
+// зарегистрировался, закрепляется за партнёром, как по партнёрскому коду. Где
+// включены подарки (RU-контур), сайт после входа ещё и активирует человеку
+// код партнёра — какой, выбирается у каждой ссылки.
 export default function PartnerLinksTab({ partnerId }) {
   const [period, setPeriod] = useState({ from: '', to: '' });
   const [report, setReport] = useState(null);
+  const [codes, setCodes] = useState([]);
   const [error, setError] = useState(null);
   const [form, setForm] = useState({ label: '', code: '' });
   const [busy, setBusy] = useState(false);
@@ -183,10 +271,16 @@ export default function PartnerLinksTab({ partnerId }) {
         to: period.to || undefined,
       });
       setReport(response.data);
+      if (response.data?.gifts_enabled) {
+        const codesResponse = await partnerReportsAPI.codes(partnerId);
+        setCodes(codesResponse.data?.results || []);
+      }
     } catch (err) {
       setError(parseApiError(err, 'Не удалось загрузить ссылки'));
     }
   }, [partnerId, period]);
+
+  const giftsEnabled = Boolean(report?.gifts_enabled);
 
   useEffect(() => {
     load();
@@ -223,6 +317,13 @@ export default function PartnerLinksTab({ partnerId }) {
           если после этого он входит или регистрируется — становится клиентом партнёра (один раз на аккаунт, как по
           партнёрскому коду). Ссылки не удаляются: выключенная ведёт на сайт, но не считает и не закрепляет.
         </p>
+        {giftsEnabled ? (
+          <p className="text-xs text-aspectum-text-subtle">
+            Подарок: сайт предлагает зарегистрироваться или войти и сразу после входа открывает гид — по умолчанию
+            постоянный код партнёра, у каждой ссылки можно выбрать другой код или «без подарка». Подарок один на
+            аккаунт, только с подтверждённой почтой и только на сайте: приложение закрепляет клиента без подарка.
+          </p>
+        ) : null}
         <form onSubmit={create} className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
           <Field label="Подпись">
             <TextInput
@@ -264,6 +365,9 @@ export default function PartnerLinksTab({ partnerId }) {
               ['Клиентов за период', report.totals.clients],
               ['Переходов всего', report.totals.visits_total],
               ['Клиентов всего', report.totals.clients_total],
+              ...(giftsEnabled
+                ? [['Подарков за период', report.totals.gifts ?? 0], ['Подарков всего', report.totals.gifts_total ?? 0]]
+                : []),
             ].map(([title, value]) => (
               <div key={title} className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4">
                 <div className="text-xs uppercase tracking-wide text-aspectum-text-subtle">{title}</div>
@@ -285,7 +389,15 @@ export default function PartnerLinksTab({ partnerId }) {
               <p className="text-sm text-aspectum-text-subtle">Ссылок пока нет — создайте первую выше.</p>
             ) : (
               report.links.map((link) => (
-                <LinkRow key={link.id} partnerId={partnerId} link={link} onChanged={load} onError={setError} />
+                <LinkRow
+                  key={link.id}
+                  partnerId={partnerId}
+                  link={link}
+                  codes={codes}
+                  giftsEnabled={giftsEnabled}
+                  onChanged={load}
+                  onError={setError}
+                />
               ))
             )}
           </div>
