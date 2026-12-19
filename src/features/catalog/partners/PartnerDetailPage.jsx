@@ -20,6 +20,8 @@ import PartnerPayoutsTab from './PartnerPayoutsTab';
 import { PARTNER_LANGS } from './partnerLangs';
 import TypeSelect from './TypeSelect';
 import PartnerFormModal from './PartnerFormModal';
+import RecruitedPartnersPanel from './RecruitedPartnersPanel';
+import { formatPercent, isAgent, supportsAgents } from './agent';
 import {
   MEMBER_ROLE_LABELS,
   MEMBER_ROLES,
@@ -719,9 +721,30 @@ export default function PartnerDetailPage() {
                 {' '}· клиентов {partner.clients_count} · кодов {partner.codes_count}
                 {' '}· экскурсий {(partner.events || []).length}
               </p>
+              {supportsAgents(partner) && (partner.city_name || partner.recruited_by_id || isAgent(partner)) ? (
+                <p className="mt-1 text-sm text-aspectum-text-subtle">
+                  {[
+                    partner.city_name ? `Город: ${partner.city_name}` : '',
+                    isAgent(partner)
+                      ? `Агент${partner.agent_percent ? ` · ${formatPercent(partner.agent_percent)} от нашей выручки` : ''} · подключил ${partner.recruited_count || 0}`
+                      : '',
+                  ].filter(Boolean).join(' · ')}
+                  {partner.recruited_by_id ? (
+                    <>
+                      {partner.city_name || isAgent(partner) ? ' · ' : ''}Подключил агент{' '}
+                      <Link to={`/catalog/partners/${partner.recruited_by_id}`} className="text-aspectum-primary hover:underline">
+                        {partner.recruited_by_name || 'агент'}
+                      </Link>
+                      {partner.recruited_at ? ` с ${formatDate(partner.recruited_at)}` : ''}
+                    </>
+                  ) : null}
+                </p>
+              ) : null}
             </div>
             <button type="button" className={BUTTON} onClick={() => setEditing(true)}>Изменить</button>
           </div>
+
+          {isAgent(partner) && <RecruitedPartnersPanel agent={partner} />}
 
           <div className="mb-4 flex flex-wrap gap-2 border-b border-aspectum-border pb-3">
             {visibleTabs.map((item) => (

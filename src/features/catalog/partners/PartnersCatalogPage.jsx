@@ -9,6 +9,7 @@ import { parseApiError } from '../../../utils/apiError';
 import CatalogPageHeader from '../shared/components/CatalogPageHeader';
 import PartnerFormModal from './PartnerFormModal';
 import { LEGAL_FORMS, NPD_STATUS, PARTNER_STATUSES } from './partnerFormat';
+import { isAgent } from './agent';
 
 function statusLabel(value) {
   return PARTNER_STATUSES.find((item) => item.value === value)?.label || value;
@@ -49,12 +50,23 @@ export default function PartnersCatalogPage() {
 
   const needle = search.trim().toLowerCase();
   const rows = needle
-    ? items.filter((item) => [item.name, item.legal_name, item.inn, item.contact_email]
+    ? items.filter((item) => [item.name, item.legal_name, item.inn, item.contact_email, item.city_name, item.recruited_by_name]
       .some((value) => (value || '').toLowerCase().includes(needle)))
     : items;
 
   const columns = [
-    { key: 'name', label: 'Партнёр', render: (value) => <span className="font-medium text-aspectum-text">{value}</span> },
+    {
+      key: 'name',
+      label: 'Партнёр',
+      render: (value, row) => (
+        <span className="inline-flex flex-wrap items-center gap-1">
+          <span className="font-medium text-aspectum-text">{value}</span>
+          {isAgent(row) && <StatusBadge tone="info">Агент{row.recruited_count ? ` · ${row.recruited_count}` : ''}</StatusBadge>}
+          {row.recruited_by_name && <StatusBadge tone="neutral">Агент: {row.recruited_by_name}</StatusBadge>}
+          {row.city_name && <span className="text-xs text-aspectum-text-subtle">· {row.city_name}</span>}
+        </span>
+      ),
+    },
     {
       key: 'legal_form',
       label: 'Форма',

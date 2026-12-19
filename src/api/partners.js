@@ -6,6 +6,8 @@ export const partnersAdminAPI = {
   get: (id) => apiClient.get(`/partners/admin/partners/${id}/`),
   create: (data) => apiClient.post('/partners/admin/partners/', data),
   update: (id, data) => apiClient.patch(`/partners/admin/partners/${id}/`, data),
+  /** Партнёры, которых подключил агент (?recruited_by=). */
+  listRecruited: (agentId) => apiClient.get('/partners/admin/partners/', { params: { recruited_by: agentId } }),
   // lang — язык готового текста приглашения: ru, en, it, fr, de, es;
   // role — manager (кабинет целиком) или staff (сотрудник на входе: только гости и сканер).
   invite: (id, email, lang = 'ru', role = 'manager') =>

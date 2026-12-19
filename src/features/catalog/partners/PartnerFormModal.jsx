@@ -4,6 +4,8 @@ import { Field, FormActions, TextInput, Textarea } from '../../../components/ui/
 import Modal from '../../../components/ui/Modal';
 import { parseApiError } from '../../../utils/apiError';
 import FormErrorAlert from '../shared/components/FormErrorAlert';
+import { agentPatch, agentValues, supportsAgents } from './agent';
+import AgentFields from './AgentFields';
 import { LEGAL_FORMS, PARTNER_STATUSES } from './partnerFormat';
 
 function emptyPartner() {
@@ -24,6 +26,7 @@ function emptyPartner() {
 
 export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
   const [values, setValues] = useState(emptyPartner());
+  const [agent, setAgent] = useState(agentValues(null));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
@@ -35,7 +38,12 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
       ...partner,
       commission_percent: partner.commission_percent ?? '',
     } : emptyPartner());
+    setAgent(agentValues(partner));
   }, [open, partner]);
+
+  // Новый партнёр: поля агента показываем всегда (сервер их примет или
+  // проигнорирует); у старой карточки — только если сервер их отдаёт.
+  const agentFields = !partner?.id || supportsAgents(partner);
 
   const set = (key) => (e) => setValues((prev) => ({ ...prev, [key]: e.target.value }));
   const innHint = LEGAL_FORMS.find((item) => item.value === values.legal_form)?.innHint || '10 или 12 цифр';
@@ -54,6 +62,7 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
       legal_form: values.legal_form || '',
       inn: (values.inn || '').trim(),
       notes: values.notes || '',
+      ...(agentFields ? agentPatch(partner, agent) : {}),
     };
     try {
       setSaving(true);
@@ -126,6 +135,8 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
             <TextInput value={values.contact_phone} onChange={set('contact_phone')} maxLength={40} />
           </Field>
         </div>
+
+        {agentFields && <AgentFields open={open} partner={partner} values={agent} onChange={setAgent} />}
 
         <Field label="Заметки" hint="Видны только нам, партнёру не показываются">
           <Textarea rows={3} value={values.notes} onChange={set('notes')} />
