@@ -10,6 +10,9 @@ export default function TokenAuth() {
   const mode = useAppMode();
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
+  const [otpRequired, setOtpRequired] = useState(false);
+  const [otpToken, setOtpToken] = useState('');
+  const [otpChannel, setOtpChannel] = useState('email');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
@@ -38,13 +41,22 @@ export default function TokenAuth() {
         return;
       }
 
-      const { resp: response, data: parsed } = await authAPI.loginJson({
+      const { resp: response, data: parsed, body } = await authAPI.loginJson({
         login: login.trim(),
         password: password.trim(),
+        ...(otpToken ? { otp_token: otpToken.trim() } : {}),
       });
 
+      if (body?.otp_required) {
+        setOtpRequired(true);
+        setOtpChannel(body.otp_channel || 'email');
+        return;
+      }
+
       if (response.status === 401) {
-        setError('Email или пароль некорректны');
+        setError(body?.detail === 'Invalid 2FA code.'
+          ? 'Код не принят. Проверьте последний код и попробуйте снова.'
+          : 'Email или пароль некорректны');
         return;
       }
 
@@ -158,6 +170,23 @@ export default function TokenAuth() {
               disabled={loading}
             />
           </Field>
+
+          {otpRequired && (
+            <Field label={otpChannel === 'email' ? 'Код из письма' : 'Код из приложения'}>
+              <TextInput
+                aria-label={otpChannel === 'email' ? 'Код из письма' : 'Код из приложения'}
+                value={otpToken}
+                onChange={(e) => setOtpToken(e.target.value)}
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                disabled={loading}
+              />
+              {otpChannel === 'email' && (
+                <p>Для нового письма очистите поле и нажмите «Войти».</p>
+              )}
+            </Field>
+          )}
 
           {error && (
             <Alert tone="error">{error}</Alert>

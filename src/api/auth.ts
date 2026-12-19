@@ -17,7 +17,7 @@ export const authAPI = {
   login: async (payload: unknown, { baseUrl }: { baseUrl?: string } = {}) => {
     const body = AuthLoginRequestSchema.parse(payload);
     const apiBase = baseUrl ?? (import.meta.env.VITE_API_URL || '/api/v1');
-    const url = `${apiBase}/auth/login/`;
+    const url = `${apiBase}/auth/login`;
 
     return fetchWithSlashFallback(url, {
       method: 'POST',
@@ -32,7 +32,7 @@ export const authAPI = {
   loginJson: async (payload: unknown, opts: { baseUrl?: string } = {}) => {
     const resp = await authAPI.login(payload, opts);
     const data = await resp.json().catch(() => ({}));
-    return { resp, data: AuthTokenPairSchema.safeParse(data) };
+    return { resp, body: data, data: AuthTokenPairSchema.safeParse(data) };
   },
 
   // Refresh via apiClient base (TokenManager owns the refresh orchestration).
