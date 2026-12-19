@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Chip } from '@aspectum/admin-ui-web';
 import { partnerToursAdminAPI } from '../../../api/partners';
@@ -7,6 +7,19 @@ import { parseApiError } from '../../../utils/apiError';
 import RelatedEventsField from '../events/RelatedEventsField';
 import { eventsCatalogAPI } from '../events/api';
 import { normalizeListResponse } from '../shared/normalize';
+import MergeHistory from './MergeHistory';
+import ModerationDiff from './ModerationDiff';
+import PreviewPanel from './PreviewPanel';
+import {
+  KIND_LABELS,
+  buildPreviewMessage,
+  errorCode,
+  errorUnits,
+  moderationErrorText,
+  resolutionsFor,
+  unitLabel,
+  unresolvedConflicts,
+} from './moderation';
 import {
   CURRENCIES,
   MISSING_LABELS,
@@ -55,9 +68,11 @@ function LinesEditor({ items, lang, onChange, placeholder }) {
 }
 
 /**
- * Заявка экскурсии партнёра: карточка целиком (её можно поправить — правит
- * модератор), поля модератора (город, теги, связанные места) и решения:
- * «Опубликовать», «Вернуть на доработку» с комментарием, «Снять с платформы».
+ * Заявка предложения партнёра (экскурсия или входной билет): «было → стало»
+ * по частям с выбором версии при конфликте, карточка целиком (её можно
+ * поправить — правит модератор), поля модератора (город, теги, связанные
+ * места), решения «Опубликовать», «Вернуть с комментарием», «Снять с
+ * платформы», история одобрений с откатом и предпросмотр на сайте.
  */
 const langNames = (codes) => codes.map((code) => TEXT_LANGS.find((l) => l.code === code)?.label || code).join(', ');
 
@@ -85,6 +100,10 @@ export default function TourReviewPage() {
   // Теги и связанные места отправляем, только если модератор их менял:
   // иначе повторная публикация стёрла бы поставленные раньше.
   const [bindingTouched, setBindingTouched] = useState({ tags: false, related: false });
+  const relatedTouched = useRef(false);
+  relatedTouched.current = bindingTouched.related;
+  const tagsTouched = useRef(false);
+  tagsTouched.current = bindingTouched.tags;
   const [coords, setCoords] = useState('');
   const [comment, setComment] = useState('');
   const [dirty, setDirty] = useState(false);
@@ -92,25 +111,57 @@ export default function TourReviewPage() {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [photoUrls, setPhotoUrls] = useState({});
+  const [diff, setDiff] = useState(null);
+  // Выбор модератора по конфликтам: { часть: 'partner' | 'live' }.
+  const [resolutions, setResolutions] = useState({});
+  // Части, на которые указал сервер в ответе 409 (конфликт, откат).
+  const [highlight, setHighlight] = useState([]);
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const [preview, setPreview] = useState(false);
 
   const apply = useCallback((data) => {
     setDraft(data);
     setCard(data.data || {});
     setTranslateTo(data.translate_to || []);
+    // Места, которые предложил партнёр, — исходный выбор для связей, пока
+    // модератор их не менял.
+    // У опубликованной — текущие теги и связи из каталога; у новой — места,
+    // которые предложил партнёр.
+    if (!relatedTouched.current) {
+      if (data.bindings) {
+        setRelated(data.bindings.related || []);
+      } else if (Array.isArray(data.places) && data.places.length) {
+        setRelated(data.places.map((row) => ({ id: row.id, title: row.title })));
+      }
+    }
+    if (!tagsTouched.current && data.bindings) {
+      setTagIds((data.bindings.tag_ids || []).map(String));
+    }
     const point = data.data?.meeting_point;
     setCoords(point?.lat != null && point?.lon != null ? `${point.lat}, ${point.lon}` : '');
     setDirty(false);
   }, []);
+
+  const loadDiff = useCallback(async () => {
+    try {
+      const response = await partnerToursAdminAPI.diff(draftId);
+      setDiff(response?.data || null);
+    } catch {
+      // Старый сервер без «было → стало» — модерация работает как раньше.
+      setDiff(null);
+    }
+  }, [draftId]);
 
   const load = useCallback(async () => {
     try {
       setError(null);
       const response = await partnerToursAdminAPI.get(draftId);
       apply(response.data);
+      loadDiff();
     } catch (err) {
       setError(parseApiError(err, 'Не удалось загрузить заявку'));
     }
-  }, [apply, draftId]);
+  }, [apply, draftId, loadDiff]);
 
   useEffect(() => {
     load();
@@ -135,7 +186,13 @@ export default function TourReviewPage() {
     setDirty(true);
   };
 
-  const urls = useMemo(() => ({ ...(draft?.photos || {}), ...photoUrls }), [draft?.photos, photoUrls]);
+  const photoMeta = useMemo(() => ({ ...(diff?.photo_meta || {}), ...(draft?.photo_meta || {}) }), [diff, draft?.photo_meta]);
+  const urls = useMemo(() => {
+    const fromMeta = Object.fromEntries(
+      Object.entries(draft?.photo_meta || {}).map(([id, meta]) => [id, meta.preview_url || meta.url])
+    );
+    return { ...(draft?.photos || {}), ...fromMeta, ...photoUrls };
+  }, [draft?.photos, draft?.photo_meta, photoUrls]);
 
   const run = async (fn, okText) => {
     setBusy(true);
@@ -145,10 +202,22 @@ export default function TourReviewPage() {
       const response = await fn();
       if (response?.data) apply(response.data);
       if (okText) setNotice(okText);
+      setHighlight([]);
+      setHistoryVersion((v) => v + 1);
+      loadDiff();
+      return true;
     } catch (err) {
-      const fields = err?.response?.data?.fields;
-      const missing = fields ? Object.keys(fields).map((key) => MISSING_LABELS[key] || key).join(', ') : '';
-      setError(`${parseApiError(err, 'Не получилось')}${missing ? `: ${missing}` : ''}`);
+      if (errorCode(err) === 'incomplete') {
+        const missing = errorUnits(err).map((key) => MISSING_LABELS[key] || key).join(', ');
+        setError(`${parseApiError(err, 'Не получилось')}${missing ? `: ${missing}` : ''}`);
+      } else {
+        setError(moderationErrorText(err));
+      }
+      if (errorCode(err) === 'conflicts') {
+        setHighlight(errorUnits(err));
+        loadDiff();
+      }
+      return false;
     } finally {
       setBusy(false);
     }
@@ -157,24 +226,45 @@ export default function TourReviewPage() {
   const save = () => run(() => partnerToursAdminAPI.update(draftId, { data: card, translate_to: translateTo }), 'Сохранено');
 
   const approve = async () => {
+    const open = unresolvedConflicts(diff?.rows, resolutions);
+    if (open.length) {
+      setHighlight(open);
+      setError(`Выберите версию в конфликтах: ${open.map(unitLabel).join(', ')}.`);
+      return;
+    }
     if (dirty) await partnerToursAdminAPI.update(draftId, { data: card, translate_to: translateTo });
-    await run(
+    const resolved = resolutionsFor(diff?.rows, resolutions);
+    const ok = await run(
       () =>
         partnerToursAdminAPI.approve(draftId, {
           ...(bindingTouched.tags || !draft.event_id ? { tag_ids: tagIds } : {}),
           ...(bindingTouched.related || !draft.event_id ? { related_event_ids: related.map((event) => event.id) } : {}),
           city_id: card?.city_id,
+          ...(Object.keys(resolved).length ? { resolutions: resolved } : {}),
         }),
-      'Экскурсия опубликована'
+      draft.kind === 'admission' ? 'Входной билет опубликован' : 'Экскурсия опубликована'
     );
+    if (ok) setResolutions({});
+  };
+
+  const saveBindings = async () => {
+    const ok = await run(
+      () =>
+        partnerToursAdminAPI.saveBindings(draftId, {
+          ...(bindingTouched.tags ? { tag_ids: tagIds } : {}),
+          ...(bindingTouched.related ? { related_event_ids: related.map((event) => event.id) } : {}),
+        }),
+      'Теги и связи сохранены'
+    );
+    if (ok) setBindingTouched({ tags: false, related: false });
   };
 
   const uploadPhotos = async (files) => {
     for (const file of Array.from(files || [])) {
       try {
         const response = await partnerToursAdminAPI.uploadPhoto(draft.partner_id, file);
-        const { id, url } = response.data;
-        setPhotoUrls((prev) => ({ ...prev, [id]: url }));
+        const { id, url, preview_url: previewUrl } = response.data;
+        setPhotoUrls((prev) => ({ ...prev, [id]: previewUrl || url }));
         update((c) => (c.cover_image_id ? { ...c, photo_ids: [...(c.photo_ids || []), id] } : { ...c, cover_image_id: id }));
       } catch (err) {
         setError(parseApiError(err, 'Не удалось загрузить фото'));
@@ -193,14 +283,47 @@ export default function TourReviewPage() {
   const status = TOUR_STATUSES[draft.status] || { label: draft.status, className: 'bg-gray-100' };
   const photos = [card.cover_image_id, ...(card.photo_ids || [])].filter(Boolean);
   const canDecide = ['submitted', 'draft', 'changes_requested'].includes(draft.status);
+  const admission = draft.kind === 'admission';
+  const cityName = (id) => pickText(cities.find((city) => String(city.id) === String(id))?.name) || id;
+  const previewPhotoMeta = {
+    ...photoMeta,
+    ...Object.fromEntries(
+      Object.entries(photoUrls).map(([id, url]) => [id, { ...(photoMeta[id] || {}), url, preview_url: url }])
+    ),
+  };
 
   return (
     <Layout>
       <div className="flex flex-wrap items-center gap-3 mb-4">
         <Link to="/catalog/suppliers" className="text-sm text-aspectum-primary-hover">← Поставщики</Link>
         <h1 className="text-xl font-semibold text-gray-900 flex-1 min-w-0 truncate">{pickText(card.title) || 'Без названия'}</h1>
+        {draft.kind && (
+          <span className="text-xs px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{KIND_LABELS[draft.kind] || draft.kind}</span>
+        )}
         <span className={`text-xs px-2 py-0.5 rounded-full ${status.className}`}>{status.label}</span>
+        <button
+          type="button"
+          onClick={() => setPreview(true)}
+          className="text-sm px-3 py-1.5 rounded-lg border border-gray-300 bg-white"
+        >
+          Предпросмотр
+        </button>
       </div>
+      {preview && (
+        <PreviewPanel
+          kind={draft.kind || 'tour'}
+          lang={lang}
+          onClose={() => setPreview(false)}
+          message={buildPreviewMessage({
+            kind: draft.kind || 'tour',
+            lang,
+            card,
+            photoMeta: previewPhotoMeta,
+            information: draft.preview?.information,
+            partner: { id: draft.partner_id, name: draft.partner_name },
+          })}
+        />
+      )}
       <div className="text-xs text-gray-500 mb-4">
         {draft.partner_name}
         {draft.submitted_at ? ` · отправлена ${formatDate(draft.submitted_at)}` : ''}
@@ -231,6 +354,17 @@ export default function TourReviewPage() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_340px] gap-4">
         <div className="space-y-4">
+          <ModerationDiff
+            diff={diff}
+            photoMeta={photoMeta}
+            ctx={{ cityName, lang }}
+            resolutions={resolutions}
+            highlight={highlight}
+            onResolve={(unit, choice) => {
+              setResolutions((prev) => ({ ...prev, [unit]: choice }));
+              setHighlight((prev) => prev.filter((u) => u !== unit));
+            }}
+          />
           <div className="flex flex-wrap gap-2">
             {TEXT_LANGS.map((item) => (
               <Chip key={item.code} selected={lang === item.code} onClick={() => setLang(item.code)}>
@@ -255,7 +389,7 @@ export default function TourReviewPage() {
             </div>
           </Section>
 
-          <Section title="Место встречи">
+          <Section title={admission ? 'Адрес и часы работы' : 'Место встречи'}>
             <div>
               <label className={label}>Адрес</label>
               <input className={input} value={card.meeting_point?.address || ''} onChange={(e) => update((c) => ({ ...c, meeting_point: { ...c.meeting_point, address: e.target.value } }))} />
@@ -287,6 +421,18 @@ export default function TourReviewPage() {
               <label className={label}>Как найти</label>
               <textarea rows={2} className={input} value={card.meeting_point?.note?.[lang] || ''} onChange={(e) => update((c) => ({ ...c, meeting_point: { ...c.meeting_point, note: setText(c.meeting_point?.note, lang, e.target.value) } }))} />
             </div>
+            {admission && (
+              <div>
+                <label className={label}>Часы работы</label>
+                <textarea
+                  rows={2}
+                  className={input}
+                  placeholder="Ежедневно 10:00–18:00, понедельник — выходной"
+                  value={card.opening_hours?.[lang] || ''}
+                  onChange={(e) => update((c) => ({ ...c, opening_hours: setText(c.opening_hours, lang, e.target.value) }))}
+                />
+              </div>
+            )}
           </Section>
 
           <Section title="Фото">
@@ -353,6 +499,7 @@ export default function TourReviewPage() {
             </div>
           </Section>
 
+          {!admission && (
           <Section title="Маршрут">
             {(card.itinerary || []).map((stop, index) => (
               <div key={index} className="grid grid-cols-[1fr_90px_auto] gap-2">
@@ -377,18 +524,22 @@ export default function TourReviewPage() {
               + остановка
             </button>
           </Section>
+          )}
 
-          <Section title="Длительность, языки, группа, билеты">
+          <Section title={admission ? 'Время на посещение и билеты' : 'Длительность, языки, группа, билеты'}>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={label}>Длительность, минут</label>
+                <label className={label}>{admission ? 'Время на посещение, минут (необязательно)' : 'Длительность, минут'}</label>
                 <input className={input} value={card.duration_minutes || ''} onChange={(e) => update((c) => ({ ...c, duration_minutes: Number(e.target.value.replace(/\D/g, '')) || undefined }))} />
               </div>
+              {!admission && (
               <div>
                 <label className={label}>Гостей в группе, не более</label>
                 <input className={input} value={card.group_size || ''} onChange={(e) => update((c) => ({ ...c, group_size: Number(e.target.value.replace(/\D/g, '')) || undefined }))} />
               </div>
+              )}
             </div>
+            {!admission && (
             <div className="flex flex-wrap gap-2">
               {SPOKEN_LANGS.map((item) => {
                 const active = (card.languages || []).includes(item.code);
@@ -403,6 +554,7 @@ export default function TourReviewPage() {
                 );
               })}
             </div>
+            )}
             {(card.tickets || []).map((ticket, index) => (
               <div key={index} className="grid grid-cols-[1fr_120px_90px_auto] gap-2">
                 <input
@@ -497,6 +649,26 @@ export default function TourReviewPage() {
                 setRelated((prev) => prev.filter((event) => String(event.id) !== String(id)));
               }}
             />
+            {draft.event_id && !canDecide && (bindingTouched.tags || bindingTouched.related) ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={saveBindings}
+                className="w-full text-sm px-4 py-2 rounded-lg bg-green-600 text-white disabled:opacity-40"
+              >
+                Сохранить теги и связи
+              </button>
+            ) : null}
+            {draft.event_id && draft.open_dates === 0 ? (
+              <div className="text-xs text-amber-700">
+                Нет дат для покупки — в списке экскурсий гости её не видят, пока партнёр не добавит даты.
+              </div>
+            ) : null}
+            {draft?.places?.length ? (
+              <div className="text-xs text-gray-600">
+                Партнёр предложил: {draft.places.map((row) => [row.title, row.city].filter(Boolean).join(', ')).join(' · ')}
+              </div>
+            ) : null}
             {translateTo.length ? (
               <div className="text-xs text-gray-600">
                 Партнёр просит перевод на: {langNames(translateTo)}
@@ -530,10 +702,10 @@ export default function TourReviewPage() {
                 <button
                   type="button"
                   disabled={busy || !comment.trim()}
-                  onClick={() => run(() => partnerToursAdminAPI.requestChanges(draftId, comment.trim()), 'Вернули на доработку')}
+                  onClick={() => run(() => partnerToursAdminAPI.requestChanges(draftId, comment.trim()), 'Вернули партнёру с комментарием')}
                   className="w-full text-sm px-4 py-2 rounded-lg border border-amber-500 text-amber-700 disabled:opacity-40"
                 >
-                  Вернуть на доработку
+                  Вернуть с комментарием
                 </button>
               </div>
             )}
@@ -551,6 +723,17 @@ export default function TourReviewPage() {
               <div className="text-xs text-gray-600">Последний комментарий: {draft.moderator_comment}</div>
             ) : null}
           </Section>
+
+          {draft.event_id ? (
+            <MergeHistory
+              load={() => partnerToursAdminAPI.history(draftId)}
+              version={historyVersion}
+              onRolledBack={() => {
+                setNotice('Откатили: на сайте прежняя версия');
+                load();
+              }}
+            />
+          ) : null}
         </div>
       </div>
     </Layout>

@@ -2,7 +2,7 @@ import {
   ArrowLeftRight, AudioLines, BadgeDollarSign, BookOpen, Building2, CalendarCheck, CalendarDays,
   ChartColumn, ChartLine, ClipboardCheck, Download, FileText, FlaskConical, FolderKanban, Globe,
   Headphones, Image, Images, KeyRound, Layers, LifeBuoy, Library, List, ListChecks, ListTodo,
-  MapPin, MapPinOff, MessageSquareText, Mic, ScrollText, SlidersHorizontal, Smartphone, Sparkles,
+  MapPin, MapPinOff, MessageSquareText, Mic, ScrollText, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles,
   Table, Tags, Ticket, UserCheck, UserCog, Users, Handshake,
 } from 'lucide-react';
 import { isRuContour, runtimeConfig } from './runtime';
@@ -74,6 +74,7 @@ export const NAV_GROUPS = [
     icon: Ticket,
     scopes: ['catalog'],
     items: [
+      { label: 'Модерация партнёров', to: '/catalog/suppliers', icon: ShieldCheck },
       { label: 'Настройка продаж', to: '/catalog/booking-setup', icon: ClipboardCheck },
       { label: 'Цены по городу', to: '/catalog/city-pricing', icon: BadgeDollarSign },
       { label: 'Справочники', to: '/catalog/booking', icon: BookOpen },
@@ -157,6 +158,7 @@ export const PAGE_TITLES = [
   { startsWith: '/catalog/events', title: 'Справочник ивентов' },
   { startsWith: '/catalog/authors', title: 'Авторы контента' },
   { startsWith: '/catalog/users', title: 'Управление пользователями' },
+  { startsWith: '/catalog/suppliers', title: 'Модерация партнёров' },
   { startsWith: '/catalog/partners', title: 'Партнёры' },
   { startsWith: '/catalog/ticket-types', title: 'Справочник типов билетов' },
   { startsWith: '/catalog/slot-availabilities', title: 'Справочник слотов (доступность)' },

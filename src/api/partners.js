@@ -53,15 +53,22 @@ export const partnerReportsAPI = {
     apiClient.get(`/partners/${id}/entries.csv`, { params, responseType: 'blob' }),
 };
 
-// Конструктор экскурсий: модерация заявок партнёров (AspectumAPI docs/TOURS_CONSTRUCTOR.md).
+// Конструктор экскурсий: модерация заявок партнёров (AspectumAPI docs/TOURS_CONSTRUCTOR.md,
+// docs/PARTNER_STUDIO.md — слияние по частям, конфликты, история и откат).
 export const partnerToursAdminAPI = {
   list: (params) => apiClient.get('/partners/admin/tours/', { params }),
   get: (id) => apiClient.get(`/partners/admin/tours/${id}/`),
   create: (partnerId, data = {}) => apiClient.post('/partners/admin/tours/', { partner_id: partnerId, data }),
   update: (id, body) => apiClient.patch(`/partners/admin/tours/${id}/`, body),
+  // body: { tag_ids?, related_event_ids?, city_id?, resolutions?: { часть: 'partner' | 'live' } }.
+  // Конфликт без решения — 409 { code: 'conflicts', fields: { часть: 'conflict' } }.
   approve: (id, body) => apiClient.post(`/partners/admin/tours/${id}/approve/`, body),
   requestChanges: (id, comment) => apiClient.post(`/partners/admin/tours/${id}/request-changes/`, { comment }),
   unpublish: (id) => apiClient.post(`/partners/admin/tours/${id}/unpublish/`, {}),
+  saveBindings: (id, body) => apiClient.post(`/partners/admin/tours/${id}/bindings/`, body),
+  // «Было → стало» по частям: { is_new, rows: [{ unit, label, live, draft, base, changed, conflict, … }], photo_meta }.
+  diff: (id) => apiClient.get(`/partners/admin/tours/${id}/diff/`),
+  history: (id) => apiClient.get(`/partners/admin/tours/${id}/history/`),
   // Фото кладём в папку партнёра — каталог примет только их.
   uploadPhoto: (partnerId, file) => {
     const form = new FormData();
@@ -71,4 +78,25 @@ export const partnerToursAdminAPI = {
       timeout: 120000,
     });
   },
+};
+
+// Общая очередь «На модерации»: предложения (экскурсии, входные билеты) и страницы партнёров.
+export const partnerModerationAPI = {
+  queue: (params) => apiClient.get('/partners/admin/moderation/', { params }),
+  // Откат слияния (предложения или страницы) — только последнего и только если части с тех пор не меняли.
+  rollback: (mergeId) => apiClient.post(`/partners/admin/merges/${mergeId}/rollback/`, {}),
+};
+
+// Страница партнёра на модерации: описание, логотип, обложка, фото, места.
+export const partnerPagesAdminAPI = {
+  // Черновик страницы + diff: { rows, photo_meta }.
+  get: (partnerId) => apiClient.get(`/partners/admin/pages/${partnerId}/`),
+  update: (partnerId, data) => apiClient.patch(`/partners/admin/pages/${partnerId}/`, { data }),
+  approve: (partnerId, body = {}) => apiClient.post(`/partners/admin/pages/${partnerId}/approve/`, body),
+  requestChanges: (partnerId, comment) =>
+    apiClient.post(`/partners/admin/pages/${partnerId}/request-changes/`, { comment }),
+  history: (partnerId) => apiClient.get(`/partners/admin/pages/${partnerId}/history/`),
+  // Подбор мест каталога для страницы (тот же поиск, что в кабинете партнёра).
+  searchPlaces: (partnerId, q, lang = 'ru') =>
+    apiClient.get(`/partners/${partnerId}/page/places/`, { params: { q, lang } }),
 };

@@ -1,17 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { partnersAdminAPI, partnerToursAdminAPI } from '../../../api/partners';
+import { partnerModerationAPI, partnersAdminAPI, partnerToursAdminAPI } from '../../../api/partners';
 import Layout from '../../../components/Layout';
 import { parseApiError } from '../../../utils/apiError';
 import CatalogPageHeader from '../shared/components/CatalogPageHeader';
+import { KIND_LABELS, queueItemPath, sortQueue, unitLabel } from './moderation';
 import { TOUR_STATUSES, formatDate, pickText } from './tourFormat';
 
 /**
- * «Поставщики»: экскурсии партнёров из конструктора. Слева — папки по
- * организациям, сверху — очередь «Запросы на добавление». Модератор открывает
- * заявку, проверяет карточку, привязывает к городу, местам и тегам и
- * публикует или возвращает на доработку; может и завести экскурсию за
- * партнёра. Без модерации на платформе ничего не появляется.
+ * «Поставщики»: всё, что прислали партнёры из кабинета. Сверху — общая
+ * очередь «На модерации» (экскурсии, входные билеты и страницы партнёров
+ * вместе, старые заявки первыми), ниже — все предложения и папки по
+ * организациям. Модератор открывает заявку, видит «было → стало»,
+ * привязывает к городу, местам и тегам и публикует или возвращает с
+ * комментарием; может и завести экскурсию за партнёра. Без модерации на
+ * платформе ничего не меняется.
  */
 export default function SuppliersPage() {
   const navigate = useNavigate();
@@ -21,6 +24,7 @@ export default function SuppliersPage() {
   const [rows, setRows] = useState([]);
   const [partners, setPartners] = useState([]);
   const [queue, setQueue] = useState(0);
+  const [queueItems, setQueueItems] = useState([]);
   const [allPartners, setAllPartners] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -31,11 +35,17 @@ export default function SuppliersPage() {
       setLoading(true);
       setError(null);
       const query = partnerFilter ? { partner: partnerFilter } : queueOnly ? { status: 'submitted' } : {};
-      const response = await partnerToursAdminAPI.list(query);
+      const [response, moderation] = await Promise.all([
+        partnerToursAdminAPI.list(query),
+        partnerModerationAPI.queue({ status: 'submitted' }).catch(() => null),
+      ]);
       const data = response?.data || {};
       setRows(Array.isArray(data.results) ? data.results : []);
       setPartners(Array.isArray(data.partners) ? data.partners : []);
-      setQueue(data.queue || 0);
+      const items = Array.isArray(moderation?.data?.results) ? moderation.data.results : null;
+      // Старый сервер без общей очереди — только экскурсии, как раньше.
+      setQueueItems(items ? sortQueue(items) : null);
+      setQueue(items ? items.length : data.queue || 0);
     } catch (err) {
       setError(parseApiError(err, 'Не удалось загрузить экскурсии поставщиков'));
     } finally {
@@ -88,12 +98,12 @@ export default function SuppliersPage() {
     <Layout>
       <CatalogPageHeader
         title="Поставщики"
-        description="Экскурсии партнёров из конструктора: заявки на модерацию, правки и публикация."
+        description="Что прислали партнёры из кабинета: экскурсии, входные билеты и страницы партнёров — модерация, «было → стало», публикация."
       />
       <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4">
         <aside className="bg-white rounded-xl border border-gray-200 p-3 space-y-1 h-fit">
-          {folder(queueOnly, 'Запросы на добавление', queue, () => setParams({}), true)}
-          {folder(!queueOnly && !partnerFilter, 'Все экскурсии', null, () => setParams({ all: '1' }))}
+          {folder(queueOnly, 'На модерации', queue, () => setParams({}), true)}
+          {folder(!queueOnly && !partnerFilter, 'Все предложения', null, () => setParams({ all: '1' }))}
           <div className="pt-2 mt-2 border-t border-gray-100 text-xs uppercase tracking-wide text-gray-400 px-3">
             Партнёры
           </div>
@@ -137,6 +147,8 @@ export default function SuppliersPage() {
           {error && <div className="p-3 rounded-lg bg-red-50 text-red-700 text-sm">{error}</div>}
           {loading ? (
             <div className="p-6 text-sm text-gray-500">Загружаем…</div>
+          ) : queueOnly && queueItems ? (
+            <ModerationQueue items={queueItems} onOpen={(item) => navigate(queueItemPath(item))} />
           ) : rows.length ? (
             <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
               {rows.map((row) => {
@@ -156,9 +168,11 @@ export default function SuppliersPage() {
                         {pickText(row.title) || 'Без названия'}
                       </div>
                       <div className="text-xs text-gray-500">
+                        {row.kind && row.kind !== 'tour' ? `${KIND_LABELS[row.kind] || row.kind} · ` : ''}
                         {row.partner_name || ''}
                         {row.submitted_at ? ` · отправлена ${formatDate(row.submitted_at)}` : ''}
                         {row.created_by_staff ? ' · заведена модератором' : ''}
+                        {row.has_live && row.changed_units?.length && row.status !== 'published' ? ' · есть правки' : ''}
                       </div>
                     </div>
                     <span className={`text-xs px-2 py-0.5 rounded-full ${status.className}`}>{status.label}</span>
@@ -168,11 +182,59 @@ export default function SuppliersPage() {
             </div>
           ) : (
             <div className="bg-white rounded-xl border border-gray-200 p-6 text-sm text-gray-500">
-              {queueOnly ? 'Новых заявок нет.' : 'Экскурсий нет.'}
+              {queueOnly ? 'Новых заявок нет.' : 'Предложений нет.'}
             </div>
           )}
         </section>
       </div>
     </Layout>
+  );
+}
+
+/** Общая очередь: предложения и страницы партнёров вместе, старые первыми. */
+export function ModerationQueue({ items, onOpen }) {
+  if (!items.length) {
+    return <div className="bg-white rounded-xl border border-gray-200 p-6 text-sm text-gray-500">Новых заявок нет.</div>;
+  }
+  return (
+    <div className="bg-white rounded-xl border border-gray-200 divide-y divide-gray-100">
+      {items.map((item) => {
+        const changed = (item.changed_units || []).map((unit) => unitLabel(unit).toLowerCase());
+        return (
+          <button
+            type="button"
+            key={`${item.type}-${item.id}`}
+            onClick={() => onOpen(item)}
+            className="w-full flex items-center gap-3 p-3 text-left hover:bg-gray-50"
+          >
+            <div className="w-24 h-16 rounded-lg bg-gray-100 overflow-hidden flex-shrink-0 flex items-center justify-center text-xs text-gray-400">
+              {item.cover_url ? <img src={item.cover_url} alt="" className="w-full h-full object-cover" /> : item.type === 'page' ? 'страница' : null}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[11px] px-1.5 py-0.5 rounded bg-gray-100 text-gray-700 flex-shrink-0">
+                  {KIND_LABELS[item.kind] || KIND_LABELS[item.type] || item.kind}
+                </span>
+                <span className="text-sm font-semibold text-gray-900 truncate">
+                  {item.type === 'page' ? item.partner_name : pickText(item.title) || 'Без названия'}
+                </span>
+              </div>
+              <div className="text-xs text-gray-500 truncate">
+                {item.partner_name}
+                {item.submitted_at ? ` · ${formatDate(item.submitted_at)}` : ''}
+                {item.is_update && changed.length ? ` · ${changed.join(', ')}` : ''}
+              </div>
+            </div>
+            <span
+              className={`text-xs px-2 py-0.5 rounded-full flex-shrink-0 ${
+                item.is_update ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-700'
+              }`}
+            >
+              {item.is_update ? 'правка' : 'новое'}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
