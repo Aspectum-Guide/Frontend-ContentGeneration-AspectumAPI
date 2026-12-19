@@ -25,4 +25,10 @@ describe('NpdStatusPanel', () => {
     rerender(<NpdStatusPanel partner={{ ...selfEmployed, npd_status: '' }} />);
     expect(container.textContent).toBe('');
   });
+
+  it('у самозанятого без ИНН напоминает, что без него выплату не оформить', () => {
+    render(<NpdStatusPanel partner={{ ...selfEmployed, inn: '', npd_status: '', npd_checked_at: null }} />);
+    expect(screen.getByText('ИНН не указан')).toBeTruthy();
+    expect(screen.getByText(/заявку на выплату не принять/)).toBeTruthy();
+  });
 });

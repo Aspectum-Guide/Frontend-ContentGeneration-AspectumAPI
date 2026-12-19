@@ -110,8 +110,8 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
           <Field label={values.legal_form === 'self_employed' ? 'ФИО' : 'Юр. название'}>
             <TextInput value={values.legal_name} onChange={set('legal_name')} maxLength={300} />
           </Field>
-          <Field label="ИНН" required={values.legal_form === 'self_employed'} hint={innHint}>
-            <TextInput value={values.inn} onChange={set('inn')} maxLength={12} inputMode="numeric" required={values.legal_form === 'self_employed'} />
+          <Field label="ИНН" hint={innHint}>
+            <TextInput value={values.inn} onChange={set('inn')} maxLength={12} inputMode="numeric" />
           </Field>
         </div>
 
@@ -131,7 +131,7 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
           <Textarea rows={3} value={values.notes} onChange={set('notes')} />
         </Field>
 
-        {saving && values.legal_form === 'self_employed' && (
+        {saving && values.legal_form === 'self_employed' && (values.inn || '').trim() && (
           <p className="text-sm text-aspectum-text-subtle">Проверяем статус самозанятого в ФНС — это может занять до минуты.</p>
         )}
 
