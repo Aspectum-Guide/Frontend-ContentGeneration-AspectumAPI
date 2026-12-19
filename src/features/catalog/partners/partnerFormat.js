@@ -86,3 +86,14 @@ export function pickTitle(value) {
   if (!value || typeof value !== 'object') return String(value || '');
   return value.ru || value.en || Object.values(value).find(Boolean) || '';
 }
+
+// Срок начислений: 1200 мес. — бессрочно.
+export const UNLIMITED_MONTHS = 1200;
+
+export function formatAttributionMonths(months, suffix = '') {
+  if (Number(months) >= UNLIMITED_MONTHS) return 'бессрочно';
+  return `${months}${suffix}`;
+}
+
+export const CODE_REQUEST_KINDS = { codes: 'Партнёрские коды', stands: 'QR-стойки' };
+export const CODE_REQUEST_STATUSES = { open: 'Открыта', done: 'Выполнена', rejected: 'Отклонена' };

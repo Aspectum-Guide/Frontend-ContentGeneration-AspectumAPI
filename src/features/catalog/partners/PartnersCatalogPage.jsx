@@ -8,7 +8,7 @@ import { useLayoutActions } from '../../../context/useLayoutActions';
 import { parseApiError } from '../../../utils/apiError';
 import CatalogPageHeader from '../shared/components/CatalogPageHeader';
 import PartnerFormModal from './PartnerFormModal';
-import { LEGAL_FORMS, NPD_STATUS, PARTNER_STATUSES } from './partnerFormat';
+import { LEGAL_FORMS, NPD_STATUS, PARTNER_STATUSES, formatAttributionMonths } from './partnerFormat';
 import { isAgent } from './agent';
 
 function statusLabel(value) {
@@ -23,6 +23,7 @@ export default function PartnersCatalogPage() {
   const [error, setError] = useState(null);
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
+  const [onlyRequests, setOnlyRequests] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -49,10 +50,12 @@ export default function PartnersCatalogPage() {
   }, [setMobileActions]);
 
   const needle = search.trim().toLowerCase();
+  const openRequests = items.reduce((sum, item) => sum + (Number(item.open_code_requests) || 0), 0);
+  const base = onlyRequests ? items.filter((item) => item.open_code_requests > 0) : items;
   const rows = needle
-    ? items.filter((item) => [item.name, item.legal_name, item.inn, item.contact_email, item.city_name, item.recruited_by_name]
+    ? base.filter((item) => [item.name, item.legal_name, item.inn, item.contact_email, item.city_name, item.recruited_by_name]
       .some((value) => (value || '').toLowerCase().includes(needle)))
-    : items;
+    : base;
 
   const columns = [
     {
@@ -63,6 +66,7 @@ export default function PartnersCatalogPage() {
           <span className="font-medium text-aspectum-text">{value}</span>
           {isAgent(row) && <StatusBadge tone="info">Агент{row.recruited_count ? ` · ${row.recruited_count}` : ''}</StatusBadge>}
           {row.recruited_by_name && <StatusBadge tone="neutral">Агент: {row.recruited_by_name}</StatusBadge>}
+          {row.open_code_requests > 0 && <StatusBadge tone="warning">Заявки: {row.open_code_requests}</StatusBadge>}
           {row.city_name && <span className="text-xs text-aspectum-text-subtle">· {row.city_name}</span>}
         </span>
       ),
@@ -98,7 +102,7 @@ export default function PartnersCatalogPage() {
         ? <span className="tabular-nums text-aspectum-text-subtle">{String(value).replace('.', ',')} %</span>
         : <span className="text-aspectum-text-muted">не задана</span>,
     },
-    { key: 'attribution_months', label: 'Срок, мес.', render: (value) => <span className="tabular-nums text-aspectum-text-subtle">{value}</span> },
+    { key: 'attribution_months', label: 'Срок, мес.', render: (value) => <span className="tabular-nums text-aspectum-text-subtle">{formatAttributionMonths(value)}</span> },
     { key: 'clients_count', label: 'Клиентов', render: (value) => <span className="tabular-nums text-aspectum-text-subtle">{value ?? 0}</span> },
     { key: 'codes_count', label: 'Кодов', render: (value) => <span className="tabular-nums text-aspectum-text-subtle">{value ?? 0}</span> },
     {
@@ -129,6 +133,15 @@ export default function PartnersCatalogPage() {
         createLabel="Новый партнёр"
         onCreate={() => setCreating(true)}
       />
+
+      {openRequests > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <span>Открытых заявок на коды: {openRequests}</span>
+          <button type="button" className="font-medium underline" onClick={() => setOnlyRequests((v) => !v)}>
+            {onlyRequests ? 'Показать всех партнёров' : 'Показать партнёров с заявками'}
+          </button>
+        </div>
+      )}
 
       <DataTable
         columns={columns}

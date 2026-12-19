@@ -6,7 +6,7 @@ import { parseApiError } from '../../../utils/apiError';
 import FormErrorAlert from '../shared/components/FormErrorAlert';
 import { agentPatch, agentValues, supportsAgents } from './agent';
 import AgentFields from './AgentFields';
-import { LEGAL_FORMS, PARTNER_STATUSES } from './partnerFormat';
+import { LEGAL_FORMS, PARTNER_STATUSES, UNLIMITED_MONTHS } from './partnerFormat';
 
 function emptyPartner() {
   return {
@@ -46,6 +46,7 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
   const agentFields = !partner?.id || supportsAgents(partner);
 
   const set = (key) => (e) => setValues((prev) => ({ ...prev, [key]: e.target.value }));
+  const unlimited = Number(values.attribution_months) >= UNLIMITED_MONTHS;
   const innHint = LEGAL_FORMS.find((item) => item.value === values.legal_form)?.innHint || '10 или 12 цифр';
 
   const handleSubmit = async (e) => {
@@ -101,7 +102,22 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
             <TextInput type="number" min={0} max={100} step="0.01" value={values.commission_percent} onChange={set('commission_percent')} />
           </Field>
           <Field label="Срок начислений, мес." hint="После активации кода. Новое значение — для новых клиентов">
-            <TextInput type="number" min={1} max={120} value={values.attribution_months} onChange={set('attribution_months')} />
+            <TextInput
+              type="number"
+              min={1}
+              max={UNLIMITED_MONTHS - 1}
+              value={unlimited ? '' : values.attribution_months}
+              onChange={set('attribution_months')}
+              disabled={unlimited}
+            />
+            <label className="mt-2 inline-flex items-center gap-2 text-sm text-aspectum-text">
+              <input
+                type="checkbox"
+                checked={unlimited}
+                onChange={(e) => setValues((prev) => ({ ...prev, attribution_months: e.target.checked ? UNLIMITED_MONTHS : 24 }))}
+              />
+              Бессрочно
+            </label>
           </Field>
         </div>
 

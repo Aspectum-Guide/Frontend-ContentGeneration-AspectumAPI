@@ -28,6 +28,9 @@ export const partnersAdminAPI = {
   rejectPayout: (payoutId, note) => apiClient.post(`/partners/admin/payouts/${payoutId}/rejected/`, { note }),
   ledger: (id) => apiClient.get(`/partners/admin/partners/${id}/ledger/`),
   addAdjustment: (id, data) => apiClient.post(`/partners/admin/partners/${id}/adjustments/`, data),
+  // Заявки партнёров на коды и QR-стойки: ?status=open&partner=<id>; закрыть — done | rejected.
+  listCodeRequests: (params) => apiClient.get('/partners/admin/code-requests/', { params }),
+  closeCodeRequest: (id, body) => apiClient.post(`/partners/admin/code-requests/${id}/close/`, body),
   syncRuns: () => apiClient.get('/partners/admin/ledger/sync/'),
   syncNow: () => apiClient.post('/partners/admin/ledger/sync/'),
 };

@@ -13,6 +13,7 @@ import CodeBatchResult from './CodeBatchResult';
 import CodeEditModal, { findCodeRecord } from './CodeEditModal';
 import { ANY_CITY, resolveTypeId } from './codeTypes';
 import MainCodePanel from './MainCodePanel';
+import CodeRequestsPanel from './CodeRequestsPanel';
 import NpdStatusPanel from './NpdStatusPanel';
 import PartnerEventsTab from './PartnerEventsTab';
 import PartnerLinksTab from './PartnerLinksTab';
@@ -28,6 +29,7 @@ import {
   MEMBER_STATUS_LABELS,
   PARTNER_STATUSES,
   downloadBlob,
+  formatAttributionMonths,
   formatDate,
   formatMoney,
   legalFormLabel,
@@ -717,7 +719,7 @@ export default function PartnerDetailPage() {
               <NpdStatusPanel partner={partner} />
               <p className="mt-1 text-sm text-aspectum-text-subtle">
                 {status} · комиссия {partner.commission_percent ? `${String(partner.commission_percent).replace('.', ',')} %` : 'не задана'}
-                {' '}· покупки в зачёт {partner.attribution_months} мес. после активации кода
+                {' '}· покупки в зачёт {formatAttributionMonths(partner.attribution_months, ' мес.')} после активации кода
                 {' '}· клиентов {partner.clients_count} · кодов {partner.codes_count}
                 {' '}· экскурсий {(partner.events || []).length}
               </p>
@@ -743,6 +745,8 @@ export default function PartnerDetailPage() {
             </div>
             <button type="button" className={BUTTON} onClick={() => setEditing(true)}>Изменить</button>
           </div>
+
+          <CodeRequestsPanel partnerId={partner.id} onChanged={load} />
 
           {isAgent(partner) && <RecruitedPartnersPanel agent={partner} />}
 
