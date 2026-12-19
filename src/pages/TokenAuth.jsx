@@ -15,6 +15,7 @@ export default function TokenAuth() {
   const [otpChannel, setOtpChannel] = useState('email');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -35,6 +36,7 @@ export default function TokenAuth() {
     try {
       setLoading(true);
       setError(null);
+      setNotice(null);
 
       if (!login.trim() || !password.trim()) {
         setError('Пожалуйста, введите email (или логин) и пароль');
@@ -50,6 +52,12 @@ export default function TokenAuth() {
       if (body?.otp_required) {
         setOtpRequired(true);
         setOtpChannel(body.otp_channel || 'email');
+        if (body.retry_after) {
+          // Новое письмо сервер сейчас не отправил: код уже уходил недавно или
+          // писем было слишком много подряд.
+          const minutes = Math.max(1, Math.ceil(body.retry_after / 60));
+          setNotice(`Новое письмо с кодом пока не отправлено. Введите код из последнего письма или запросите новый через ${minutes} мин.`);
+        }
         return;
       }
 
@@ -61,7 +69,7 @@ export default function TokenAuth() {
       }
 
       if (!response.ok) {
-        setError(`Ошибка сервера: ${response.status}`);
+        setError(response.status === 503 && body?.detail ? body.detail : `Ошибка сервера: ${response.status}`);
         return;
       }
 
@@ -186,6 +194,10 @@ export default function TokenAuth() {
                 <p>Для нового письма очистите поле и нажмите «Войти».</p>
               )}
             </Field>
+          )}
+
+          {notice && (
+            <Alert tone="info">{notice}</Alert>
           )}
 
           {error && (
