@@ -41,6 +41,26 @@ export const PARTNER_STATUSES = [
   { value: 'suspended', label: 'Приостановлен' },
 ];
 
+// Форма партнёра: от неё зависит, как платить комиссию.
+export const LEGAL_FORMS = [
+  { value: 'company', label: 'Организация (ООО, АО)', innHint: '10 цифр' },
+  { value: 'sole_proprietor', label: 'ИП', innHint: '12 цифр' },
+  { value: 'self_employed', label: 'Самозанятый (НПД)', innHint: '12 цифр, обязателен: по нему проверяем статус в ФНС' },
+  { value: 'individual', label: 'Физлицо без статуса', innHint: '12 цифр. Выплаты — с НДФЛ и взносами' },
+  { value: 'foreign', label: 'Иностранная организация', innHint: 'если есть российский — 10 цифр' },
+];
+
+export function legalFormLabel(value) {
+  return LEGAL_FORMS.find((item) => item.value === value)?.label || 'Форма не указана';
+}
+
+// Статус самозанятого по ответу ФНС (сервер проверяет при сохранении, раз в сутки и по кнопке).
+export const NPD_STATUS = {
+  active: { label: 'Самозанятый — подтверждено ФНС', tone: 'success' },
+  not_registered: { label: 'Не самозанятый по данным ФНС', tone: 'danger' },
+  error: { label: 'Статус в ФНС проверить не удалось', tone: 'warning' },
+};
+
 export const MEMBER_STATUS_LABELS = {
   invited: 'Приглашён',
   active: 'Есть доступ',

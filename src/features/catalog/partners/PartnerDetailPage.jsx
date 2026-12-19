@@ -13,6 +13,7 @@ import CodeBatchResult from './CodeBatchResult';
 import CodeEditModal, { findCodeRecord } from './CodeEditModal';
 import { ANY_CITY, resolveTypeId } from './codeTypes';
 import MainCodePanel from './MainCodePanel';
+import NpdStatusPanel from './NpdStatusPanel';
 import PartnerEventsTab from './PartnerEventsTab';
 import PartnerLinksTab from './PartnerLinksTab';
 import { PARTNER_LANGS } from './partnerLangs';
@@ -26,6 +27,7 @@ import {
   downloadBlob,
   formatDate,
   formatMoney,
+  legalFormLabel,
 } from './partnerFormat';
 
 const TABS = [
@@ -706,6 +708,9 @@ export default function PartnerDetailPage() {
             <div>
               <h1 className="text-2xl font-bold text-aspectum-text">{partner.name}</h1>
               <p className="mt-1 text-sm text-aspectum-text-subtle">
+                {legalFormLabel(partner.legal_form)}{partner.inn ? ` · ИНН ${partner.inn}` : ''}
+              </p>
+              <p className="mt-1 text-sm text-aspectum-text-subtle">
                 {status} · комиссия {partner.commission_percent ? `${String(partner.commission_percent).replace('.', ',')} %` : 'не задана'}
                 {' '}· покупки в зачёт {partner.attribution_months} мес. после активации кода
                 {' '}· клиентов {partner.clients_count} · кодов {partner.codes_count}
@@ -714,6 +719,8 @@ export default function PartnerDetailPage() {
             </div>
             <button type="button" className={BUTTON} onClick={() => setEditing(true)}>Изменить</button>
           </div>
+
+          <NpdStatusPanel partner={partner} onUpdated={setPartner} />
 
           <div className="mb-4 flex flex-wrap gap-2 border-b border-aspectum-border pb-3">
             {visibleTabs.map((item) => (

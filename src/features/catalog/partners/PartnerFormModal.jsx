@@ -4,7 +4,7 @@ import { Field, FormActions, TextInput, Textarea } from '../../../components/ui/
 import Modal from '../../../components/ui/Modal';
 import { parseApiError } from '../../../utils/apiError';
 import FormErrorAlert from '../shared/components/FormErrorAlert';
-import { PARTNER_STATUSES } from './partnerFormat';
+import { LEGAL_FORMS, PARTNER_STATUSES } from './partnerFormat';
 
 function emptyPartner() {
   return {
@@ -16,6 +16,7 @@ function emptyPartner() {
     contact_email: '',
     contact_phone: '',
     legal_name: '',
+    legal_form: '',
     inn: '',
     notes: '',
   };
@@ -37,6 +38,7 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
   }, [open, partner]);
 
   const set = (key) => (e) => setValues((prev) => ({ ...prev, [key]: e.target.value }));
+  const innHint = LEGAL_FORMS.find((item) => item.value === values.legal_form)?.innHint || '10 или 12 цифр';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -49,7 +51,8 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
       contact_email: values.contact_email || '',
       contact_phone: values.contact_phone || '',
       legal_name: values.legal_name || '',
-      inn: values.inn || '',
+      legal_form: values.legal_form || '',
+      inn: (values.inn || '').trim(),
       notes: values.notes || '',
     };
     try {
@@ -93,12 +96,22 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
           </Field>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <Field label="Юр. название">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <Field label="Форма" hint="От неё зависит, как платить комиссию">
+            <select
+              value={values.legal_form || ''}
+              onChange={set('legal_form')}
+              className="w-full px-3 py-2 border border-aspectum-border rounded-lg text-sm focus:ring-2 focus:ring-aspectum-focus outline-none"
+            >
+              <option value="">Не указана</option>
+              {LEGAL_FORMS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </select>
+          </Field>
+          <Field label={values.legal_form === 'self_employed' || values.legal_form === 'individual' ? 'ФИО' : 'Юр. название'}>
             <TextInput value={values.legal_name} onChange={set('legal_name')} maxLength={300} />
           </Field>
-          <Field label="ИНН">
-            <TextInput value={values.inn} onChange={set('inn')} maxLength={12} inputMode="numeric" />
+          <Field label="ИНН" required={values.legal_form === 'self_employed'} hint={innHint}>
+            <TextInput value={values.inn} onChange={set('inn')} maxLength={12} inputMode="numeric" required={values.legal_form === 'self_employed'} />
           </Field>
         </div>
 

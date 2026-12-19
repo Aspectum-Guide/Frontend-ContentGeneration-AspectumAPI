@@ -8,7 +8,7 @@ import { useLayoutActions } from '../../../context/useLayoutActions';
 import { parseApiError } from '../../../utils/apiError';
 import CatalogPageHeader from '../shared/components/CatalogPageHeader';
 import PartnerFormModal from './PartnerFormModal';
-import { PARTNER_STATUSES } from './partnerFormat';
+import { LEGAL_FORMS, NPD_STATUS, PARTNER_STATUSES } from './partnerFormat';
 
 function statusLabel(value) {
   return PARTNER_STATUSES.find((item) => item.value === value)?.label || value;
@@ -55,6 +55,21 @@ export default function PartnersCatalogPage() {
 
   const columns = [
     { key: 'name', label: 'Партнёр', render: (value) => <span className="font-medium text-aspectum-text">{value}</span> },
+    {
+      key: 'legal_form',
+      label: 'Форма',
+      render: (value, row) => {
+        const form = LEGAL_FORMS.find((item) => item.value === value);
+        if (!form) return <span className="text-aspectum-text-muted">не указана</span>;
+        const npd = value === 'self_employed' ? NPD_STATUS[row.npd_status] : null;
+        return (
+          <span className="inline-flex flex-wrap items-center gap-1 text-aspectum-text-subtle">
+            {form.label}
+            {npd && <StatusBadge tone={npd.tone}>{npd.tone === 'success' ? 'ФНС: да' : npd.tone === 'danger' ? 'ФНС: нет' : 'ФНС: ?'}</StatusBadge>}
+          </span>
+        );
+      },
+    },
     {
       key: 'status',
       label: 'Статус',

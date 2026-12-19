@@ -20,6 +20,9 @@ export const partnersAdminAPI = {
   links: (id, params) => apiClient.get(`/partners/admin/partners/${id}/links/`, { params }),
   createLink: (id, data) => apiClient.post(`/partners/admin/partners/${id}/links/`, data),
   updateLink: (id, linkId, data) => apiClient.patch(`/partners/admin/partners/${id}/links/${linkId}/`, data),
+  // Статус самозанятого в ФНС сейчас; ответ — { result, partner } с обновлённой карточкой.
+  // Сервис ФНС может думать до минуты.
+  npdCheck: (id) => apiClient.post(`/partners/admin/partners/${id}/npd-check/`, {}, { timeout: 90000 }),
   ledger: (id) => apiClient.get(`/partners/admin/partners/${id}/ledger/`),
   addAdjustment: (id, data) => apiClient.post(`/partners/admin/partners/${id}/adjustments/`, data),
   syncRuns: () => apiClient.get('/partners/admin/ledger/sync/'),
