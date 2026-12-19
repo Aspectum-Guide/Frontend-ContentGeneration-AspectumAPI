@@ -20,9 +20,10 @@ export const partnersAdminAPI = {
   links: (id, params) => apiClient.get(`/partners/admin/partners/${id}/links/`, { params }),
   createLink: (id, data) => apiClient.post(`/partners/admin/partners/${id}/links/`, data),
   updateLink: (id, linkId, data) => apiClient.patch(`/partners/admin/partners/${id}/links/${linkId}/`, data),
-  // Статус самозанятого в ФНС сейчас; ответ — { result, partner } с обновлённой карточкой.
-  // Сервис ФНС может думать до минуты.
-  npdCheck: (id) => apiClient.post(`/partners/admin/partners/${id}/npd-check/`, {}, { timeout: 90000 }),
+  // Заявки на выплату комиссии: очередь (?status=requested&partner=<id>) и отметки.
+  payouts: (params) => apiClient.get('/partners/admin/payouts/', { params }),
+  markPayoutPaid: (payoutId, note) => apiClient.post(`/partners/admin/payouts/${payoutId}/paid/`, { note }),
+  rejectPayout: (payoutId, note) => apiClient.post(`/partners/admin/payouts/${payoutId}/rejected/`, { note }),
   ledger: (id) => apiClient.get(`/partners/admin/partners/${id}/ledger/`),
   addAdjustment: (id, data) => apiClient.post(`/partners/admin/partners/${id}/adjustments/`, data),
   syncRuns: () => apiClient.get('/partners/admin/ledger/sync/'),
@@ -33,6 +34,8 @@ export const partnerReportsAPI = {
   summary: (id, params) => apiClient.get(`/partners/${id}/summary/`, { params }),
   entries: (id, params) => apiClient.get(`/partners/${id}/entries/`, { params }),
   clients: (id) => apiClient.get(`/partners/${id}/clients/`),
+  // Доступная к выплате комиссия по валютам и заявки партнёра (то же, что видит кабинет).
+  payouts: (id) => apiClient.get(`/partners/${id}/payouts/`),
   codes: (id) => apiClient.get(`/partners/${id}/codes/`),
   // QR ссылки активации кода партнёра: type 'svg' (печать) или 'png'.
   codeQr: (id, code, type = 'png', download = false) =>

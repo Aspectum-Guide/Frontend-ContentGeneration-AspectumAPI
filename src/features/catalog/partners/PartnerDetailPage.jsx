@@ -16,6 +16,7 @@ import MainCodePanel from './MainCodePanel';
 import NpdStatusPanel from './NpdStatusPanel';
 import PartnerEventsTab from './PartnerEventsTab';
 import PartnerLinksTab from './PartnerLinksTab';
+import PartnerPayoutsTab from './PartnerPayoutsTab';
 import { PARTNER_LANGS } from './partnerLangs';
 import TypeSelect from './TypeSelect';
 import PartnerFormModal from './PartnerFormModal';
@@ -32,6 +33,7 @@ import {
 
 const TABS = [
   { key: 'report', label: 'Отчёт' },
+  { key: 'payouts', label: 'Выплаты' },
   { key: 'codes', label: 'Коды' },
   { key: 'links', label: 'QR-ссылки' },
   { key: 'events', label: 'Экскурсии' },
@@ -710,6 +712,7 @@ export default function PartnerDetailPage() {
               <p className="mt-1 text-sm text-aspectum-text-subtle">
                 {legalFormLabel(partner.legal_form)}{partner.inn ? ` · ИНН ${partner.inn}` : ''}
               </p>
+              <NpdStatusPanel partner={partner} />
               <p className="mt-1 text-sm text-aspectum-text-subtle">
                 {status} · комиссия {partner.commission_percent ? `${String(partner.commission_percent).replace('.', ',')} %` : 'не задана'}
                 {' '}· покупки в зачёт {partner.attribution_months} мес. после активации кода
@@ -720,8 +723,6 @@ export default function PartnerDetailPage() {
             <button type="button" className={BUTTON} onClick={() => setEditing(true)}>Изменить</button>
           </div>
 
-          <NpdStatusPanel partner={partner} onUpdated={setPartner} />
-
           <div className="mb-4 flex flex-wrap gap-2 border-b border-aspectum-border pb-3">
             {visibleTabs.map((item) => (
               <button
@@ -731,11 +732,13 @@ export default function PartnerDetailPage() {
                 className={`px-3 py-1.5 rounded-md text-sm font-medium ${tab === item.key ? 'bg-aspectum-primary text-aspectum-on-accent' : 'bg-aspectum-surface-subtle text-aspectum-text-subtle hover:bg-aspectum-primary-muted'}`}
               >
                 {item.label}
+                {item.key === 'payouts' && partner.open_payouts ? ` · ${partner.open_payouts}` : ''}
               </button>
             ))}
           </div>
 
           {tab === 'report' && <ReportTab partnerId={partner.id} />}
+          {tab === 'payouts' && <PartnerPayoutsTab partnerId={partner.id} onChanged={load} />}
           {tab === 'codes' && <CodesTab partnerId={partner.id} />}
           {linksEnabled && tab === 'links' && <PartnerLinksTab partnerId={partner.id} />}
           {tab === 'events' && <PartnerEventsTab partner={partner} onChanged={load} />}

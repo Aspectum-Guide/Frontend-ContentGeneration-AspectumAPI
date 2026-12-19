@@ -107,7 +107,7 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
               {LEGAL_FORMS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
             </select>
           </Field>
-          <Field label={values.legal_form === 'self_employed' || values.legal_form === 'individual' ? 'ФИО' : 'Юр. название'}>
+          <Field label={values.legal_form === 'self_employed' ? 'ФИО' : 'Юр. название'}>
             <TextInput value={values.legal_name} onChange={set('legal_name')} maxLength={300} />
           </Field>
           <Field label="ИНН" required={values.legal_form === 'self_employed'} hint={innHint}>
@@ -130,6 +130,10 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
         <Field label="Заметки" hint="Видны только нам, партнёру не показываются">
           <Textarea rows={3} value={values.notes} onChange={set('notes')} />
         </Field>
+
+        {saving && values.legal_form === 'self_employed' && (
+          <p className="text-sm text-aspectum-text-subtle">Проверяем статус самозанятого в ФНС — это может занять до минуты.</p>
+        )}
 
         <FormActions saving={saving} saveLabel={partner?.id ? 'Сохранить' : 'Создать'} onCancel={onClose} />
       </form>

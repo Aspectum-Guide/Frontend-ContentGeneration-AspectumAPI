@@ -41,12 +41,12 @@ export const PARTNER_STATUSES = [
   { value: 'suspended', label: 'Приостановлен' },
 ];
 
-// Форма партнёра: от неё зависит, как платить комиссию.
+// Форма партнёра. Физлиц без статуса самозанятого не заводим: самозанятый
+// сохраняется, только если ФНС подтвердила статус по ИНН.
 export const LEGAL_FORMS = [
   { value: 'company', label: 'Организация (ООО, АО)', innHint: '10 цифр' },
   { value: 'sole_proprietor', label: 'ИП', innHint: '12 цифр' },
-  { value: 'self_employed', label: 'Самозанятый (НПД)', innHint: '12 цифр, обязателен: по нему проверяем статус в ФНС' },
-  { value: 'individual', label: 'Физлицо без статуса', innHint: '12 цифр. Выплаты — с НДФЛ и взносами' },
+  { value: 'self_employed', label: 'Самозанятый (НПД)', innHint: '12 цифр, обязателен: при сохранении проверим статус в ФНС' },
   { value: 'foreign', label: 'Иностранная организация', innHint: 'если есть российский — 10 цифр' },
 ];
 
@@ -54,11 +54,17 @@ export function legalFormLabel(value) {
   return LEGAL_FORMS.find((item) => item.value === value)?.label || 'Форма не указана';
 }
 
-// Статус самозанятого по ответу ФНС (сервер проверяет при сохранении, раз в сутки и по кнопке).
+// Последний ответ ФНС о статусе самозанятого: проверяем при сохранении карточки и при заявке на выплату.
 export const NPD_STATUS = {
-  active: { label: 'Самозанятый — подтверждено ФНС', tone: 'success' },
-  not_registered: { label: 'Не самозанятый по данным ФНС', tone: 'danger' },
-  error: { label: 'Статус в ФНС проверить не удалось', tone: 'warning' },
+  active: { label: 'Статус подтверждён ФНС', tone: 'success' },
+  not_registered: { label: 'ФНС: статус не действует', tone: 'danger' },
+  error: { label: 'ФНС: проверить не удалось', tone: 'warning' },
+};
+
+export const PAYOUT_STATUSES = {
+  requested: { label: 'Ждёт выплаты', tone: 'warning' },
+  paid: { label: 'Выплачена', tone: 'success' },
+  rejected: { label: 'Отклонена', tone: 'neutral' },
 };
 
 export const MEMBER_STATUS_LABELS = {

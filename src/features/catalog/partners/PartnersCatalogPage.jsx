@@ -90,6 +90,13 @@ export default function PartnersCatalogPage() {
     { key: 'clients_count', label: 'Клиентов', render: (value) => <span className="tabular-nums text-aspectum-text-subtle">{value ?? 0}</span> },
     { key: 'codes_count', label: 'Кодов', render: (value) => <span className="tabular-nums text-aspectum-text-subtle">{value ?? 0}</span> },
     {
+      key: 'open_payouts',
+      label: 'Выплаты',
+      render: (value) => (value
+        ? <StatusBadge tone="warning">заявок: {value}</StatusBadge>
+        : <span className="text-aspectum-text-muted">—</span>),
+    },
+    {
       key: 'members',
       label: 'Доступ к кабинету',
       render: (value) => {
