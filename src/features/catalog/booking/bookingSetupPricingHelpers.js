@@ -162,7 +162,8 @@ export function collectDirtyPriceEntries(eventTicketTypes, priceByType, priceCur
     if (!dirtyIds.has(id)) continue;
     const row = priceByType[id] || {};
     const price = Number(row.price);
-    if (!Number.isFinite(price) || price < 0) {
+    const currency = normalizeCurrency(row.currency ?? priceCurrency);
+    if (row.price == null || row.price === '' || !Number.isFinite(price) || price < 0 || !currency) {
       errors.push(getTicketTypeLabel(tt));
       continue;
     }
@@ -170,7 +171,7 @@ export function collectDirtyPriceEntries(eventTicketTypes, priceByType, priceCur
       id,
       tt,
       price,
-      currency: normalizeCurrency(row.currency || priceCurrency),
+      currency,
     });
   }
   return { entries, errors };

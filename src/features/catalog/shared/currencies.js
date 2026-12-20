@@ -8,7 +8,9 @@ export const CURRENCIES = ['EUR', 'USD', 'RUB'];
 export const DEFAULT_CURRENCY = isRuContour() ? 'RUB' : 'EUR';
 
 export function normalizeCurrency(value) {
-  return String(value || DEFAULT_CURRENCY).toUpperCase();
+  const code = String(value ?? '').trim().toUpperCase();
+  if (code === 'РУБ') return 'RUB';
+  return /^[A-Z]{3}$/.test(code) ? code : '';
 }
 
 /**
@@ -17,6 +19,6 @@ export function normalizeCurrency(value) {
  */
 export function formatMoney(amount, currency) {
   const cur = normalizeCurrency(currency);
-  if (amount == null || amount === '') return `— ${cur}`;
-  return `${amount} ${cur}`;
+  if (amount == null || amount === '') return cur ? `— ${cur}` : '—';
+  return cur ? `${amount} ${cur}` : String(amount);
 }

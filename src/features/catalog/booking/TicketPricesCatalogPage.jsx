@@ -187,6 +187,11 @@ export default function TicketPricesCatalog() {
   const handleSave = async (e) => {
     e?.preventDefault();
     if (!editingPrice) return;
+    const currency = normalizeCurrency(editingPrice.currency);
+    if (!currency) {
+      setSaveError('Укажите трёхбуквенный код валюты');
+      return;
+    }
 
     const parsedPrice = Number(editingPrice.price);
     const payload = {
@@ -194,7 +199,7 @@ export default function TicketPricesCatalog() {
       ticket_type: editingPrice.ticket_type || null,
       slot: editingPrice.slot || null,
       price: Number.isFinite(parsedPrice) ? parsedPrice : 0,
-      currency: normalizeCurrency(editingPrice.currency),
+      currency,
       is_active: !!editingPrice.is_active,
     };
 
@@ -427,7 +432,7 @@ export default function TicketPricesCatalog() {
                 <TextInput
                   value={editingPrice.currency}
                   onChange={(e) => setEditingPrice((prev) => ({ ...prev, currency: e.target.value.toUpperCase() }))}
-                  placeholder={DEFAULT_CURRENCY}
+                  placeholder="Код валюты"
                   maxLength={3}
                   required
                 />

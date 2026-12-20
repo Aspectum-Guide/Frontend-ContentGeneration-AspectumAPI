@@ -105,11 +105,16 @@ export default function PricingRulesCatalogPage() {
   const handleSave = async (e) => {
     e?.preventDefault();
     if (!editing) return;
+    const currency = normalizeCurrency(editing.currency);
+    if (!currency) {
+      setSaveError('Укажите трёхбуквенный код валюты');
+      return;
+    }
     const payload = {
       event: editing.event || null,
       ticket_type: editing.ticket_type || null,
       price: Number(editing.price) || 0,
-      currency: normalizeCurrency(editing.currency),
+      currency,
       priority: Number(editing.priority) || 0,
       is_active: !!editing.is_active,
       weekdays_mask: editing.weekdays_mask,
@@ -276,7 +281,7 @@ export default function PricingRulesCatalogPage() {
                   <TextInput
                     value={editing.currency}
                     onChange={(e) => setEditing((p) => ({ ...p, currency: e.target.value.toUpperCase() }))}
-                    maxLength={3} placeholder={DEFAULT_CURRENCY}
+                    maxLength={3} placeholder="Код валюты"
                   />
                 </Field>
                 <Field label="Приоритет" hint="Больше = важнее">

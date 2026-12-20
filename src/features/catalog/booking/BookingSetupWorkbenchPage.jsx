@@ -87,7 +87,7 @@ function hydratePriceByType(types, basePrices, slotPrices, prev, editedIds, defa
     const sp = sampleSlotByType[id];
     next[id] = {
       price: bp ? String(bp.base_price) : sp ? String(sp.price) : (next[id]?.price ?? ''),
-      currency: normalizeCurrency(bp?.currency || sp?.currency || next[id]?.currency || defaultCurrency),
+      currency: normalizeCurrency(bp?.currency ?? sp?.currency ?? defaultCurrency),
     };
   }
   return next;
@@ -880,7 +880,8 @@ export default function BookingSetupWorkbenchPage() {
       const id = String(tt.id);
       const row = priceByType[id] || {};
       const price = Number(row.price);
-      if (!Number.isFinite(price) || price < 0) {
+      const currency = normalizeCurrency(row.currency ?? priceCurrency);
+      if (row.price == null || row.price === '' || !Number.isFinite(price) || price < 0 || !currency) {
         errors.push(getTicketTypeLabel(tt));
         continue;
       }
@@ -888,7 +889,7 @@ export default function BookingSetupWorkbenchPage() {
         id,
         tt,
         price,
-        currency: normalizeCurrency(row.currency || priceCurrency),
+        currency,
       });
     }
     return { entries, errors };
@@ -898,7 +899,12 @@ export default function BookingSetupWorkbenchPage() {
     const id = String(typeId);
     const row = priceByType[id] || {};
     const price = Number(row.price);
-    if (!Number.isFinite(price) || price < 0) return false;
+    if (row.price == null || row.price === '' || !Number.isFinite(price) || price < 0) return false;
+    const currency = normalizeCurrency(row.currency ?? priceCurrency);
+    if (!currency) {
+      setPriceError('Укажите валюту для цены');
+      return false;
+    }
     const tt = eventTicketTypes.find((t) => String(t.id) === id);
     setSavingRowId(id);
     setPriceError('');
@@ -906,11 +912,11 @@ export default function BookingSetupWorkbenchPage() {
       await upsertBasePrices([{
         id,
         price,
-        currency: normalizeCurrency(row.currency || priceCurrency),
+        currency,
       }]);
       priceEditsRef.current.delete(id);
       setPriceDirtyTick((t) => t + 1);
-      await loadPricingData(eventId, eventTicketTypes, priceCurrency);
+      await loadPricingData(eventId, eventTicketTypes);
       await loadPricePreview(eventId, allActiveSlots, eventTicketTypes);
       if (!quiet) setPriceOk(`Сохранена цена: ${getTicketTypeLabel(tt || { id })}`);
       return true;
@@ -952,12 +958,12 @@ export default function BookingSetupWorkbenchPage() {
     );
     if (!entries.length) {
       setPriceError(errors.length
-        ? `Исправьте цены: ${errors.join(', ')}`
+        ? `Проверьте цену и валюту для: ${errors.join(', ')}`
         : 'Нет несохранённых изменений');
       return;
     }
     if (errors.length) {
-      setPriceError(`Некорректные цены: ${errors.join(', ')}`);
+      setPriceError(`Проверьте цену и валюту для: ${errors.join(', ')}`);
       return;
     }
     try {
@@ -966,7 +972,7 @@ export default function BookingSetupWorkbenchPage() {
       for (const entry of entries) priceEditsRef.current.delete(entry.id);
       setPriceDirtyTick((t) => t + 1);
       setPriceOk(`Сохранено изменений: ${entries.length}`);
-      await loadPricingData(eventId, eventTicketTypes, priceCurrency);
+      await loadPricingData(eventId, eventTicketTypes);
       await loadPricePreview(eventId, allActiveSlots, eventTicketTypes);
     } catch (err) {
       setPriceError(parseApiError(err, 'Ошибка сохранения цен'));
@@ -982,6 +988,11 @@ export default function BookingSetupWorkbenchPage() {
     currency,
     existingId,
   }) => {
+    const currencyCode = normalizeCurrency(currency);
+    if (!currencyCode) {
+      setPriceError('Укажите валюту для цены');
+      return;
+    }
     const key = `${slotId}:${typeId}`;
     setMatrixSavingKey(key);
     setPriceError('');
@@ -989,7 +1000,7 @@ export default function BookingSetupWorkbenchPage() {
       if (existingId) {
         await ticketPricesAPI.update(existingId, {
           price,
-          currency: normalizeCurrency(currency),
+          currency: currencyCode,
           is_active: true,
         });
       } else {
@@ -998,11 +1009,11 @@ export default function BookingSetupWorkbenchPage() {
           slot_ids: [slotId],
           ticket_types: [typeId],
           price,
-          currency: normalizeCurrency(currency),
+          currency: currencyCode,
           is_active: true,
         });
       }
-      await loadPricingData(eventId, eventTicketTypes, priceCurrency);
+      await loadPricingData(eventId, eventTicketTypes);
       await loadPricePreview(eventId, allActiveSlots, eventTicketTypes);
       setPriceOk('Цена на слоте сохранена');
     } catch (err) {
@@ -1026,6 +1037,13 @@ export default function BookingSetupWorkbenchPage() {
     const nameRu = ttForm.name_ru.trim();
     const code = ttForm.code.trim().toLowerCase();
     if (!nameRu) { setTtError('Введите название'); return; }
+    const hasInitialPrice = ttForm.initial_price !== '';
+    const initialPrice = Number(ttForm.initial_price);
+    const currency = normalizeCurrency(priceCurrency);
+    if (hasInitialPrice && (!Number.isFinite(initialPrice) || initialPrice < 0 || !currency)) {
+      setTtError('Укажите корректную цену и валюту в разделе «Цены»');
+      return;
+    }
     try {
       setTtSaving(true);
       const createRes = await ticketTypesAPI.create({
@@ -1036,19 +1054,18 @@ export default function BookingSetupWorkbenchPage() {
         is_active: true,
       });
       const newTypeId = createRes?.data?.id;
-      const initialPrice = Number(ttForm.initial_price);
-      if (newTypeId && Number.isFinite(initialPrice) && initialPrice >= 0) {
+      if (newTypeId && hasInitialPrice) {
         await eventTicketTypePricesAPI.create({
           event: eventId,
           ticket_type: newTypeId,
           base_price: initialPrice,
-          currency: normalizeCurrency(priceCurrency),
+          currency,
           is_active: true,
         });
         priceEditsRef.current.add(String(newTypeId));
         setPriceByType((prev) => ({
           ...prev,
-          [String(newTypeId)]: { price: String(initialPrice), currency: normalizeCurrency(priceCurrency) },
+          [String(newTypeId)]: { price: String(initialPrice), currency },
         }));
       }
       setTtOk(`Создан: ${nameRu}`);
@@ -1105,6 +1122,20 @@ export default function BookingSetupWorkbenchPage() {
       setSlotError('Выберите хотя бы один тип билета для слотов');
       return;
     }
+    const selectedEntries = [];
+    if (slotForm.also_create_prices) {
+      for (const id of selectedTypeIds) {
+        const row = priceByType[String(id)] || {};
+        const price = Number(row.price);
+        if (row.price == null || row.price === '' || !Number.isFinite(price) || price < 0) continue;
+        const currency = normalizeCurrency(row.currency ?? priceCurrency);
+        if (!currency) {
+          setSlotError('Укажите валюту для цен перед созданием слотов');
+          return;
+        }
+        selectedEntries.push({ id: String(id), price, currency });
+      }
+    }
     try {
       setSlotSaving(true);
       const r = await eventSlotAvailabilitiesAPI.bulkCreate({
@@ -1123,25 +1154,13 @@ export default function BookingSetupWorkbenchPage() {
       await loadSlots(eventId);
       await loadPricePreview(eventId, null, eventTicketTypes, { refetchSlots: true });
       if (slotForm.also_create_prices) {
-        const selectedEntries = selectedTypeIds
-          .map((typeId) => {
-            const row = priceByType[String(typeId)] || {};
-            const price = Number(row.price);
-            if (!Number.isFinite(price) || price < 0) return null;
-            return {
-              id: String(typeId),
-              price,
-              currency: normalizeCurrency(row.currency || priceCurrency),
-            };
-          })
-          .filter(Boolean);
         if (selectedEntries.length) {
           await upsertBasePrices(selectedEntries);
           const slotIds = Array.isArray(res?.created_ids) ? res.created_ids : [];
           if (slotIds.length) await assignPricesToSlots(selectedEntries, slotIds);
         }
       }
-      await loadPricingData(eventId, eventTicketTypes, priceCurrency);
+      await loadPricingData(eventId, eventTicketTypes);
     } catch (err) { setSlotError(parseApiError(err, 'Ошибка создания слотов')); }
     finally { setSlotSaving(false); }
   };
@@ -1152,12 +1171,12 @@ export default function BookingSetupWorkbenchPage() {
     const { entries, errors } = collectPriceEntries();
     if (!entries.length) {
       setPriceError(errors.length
-        ? `Укажите корректные цены для: ${errors.join(', ')}`
+        ? `Проверьте цену и валюту для: ${errors.join(', ')}`
         : 'Добавьте типы билетов и укажите цены');
       return;
     }
     if (errors.length) {
-      setPriceError(`Не для всех типов указана цена: ${errors.join(', ')}`);
+      setPriceError(`Проверьте цену и валюту для: ${errors.join(', ')}`);
       return;
     }
     try {
@@ -1194,14 +1213,14 @@ export default function BookingSetupWorkbenchPage() {
         ? ` и назначены на ${slotIds.length} слотов`
         : '';
       setPriceOk(`Сохранены базовые цены для ${entries.length} типов${slotPart}`);
-      await loadPricingData(eventId, eventTicketTypes, priceCurrency);
+      await loadPricingData(eventId, eventTicketTypes);
       await loadPricePreview(eventId, allActiveSlots, eventTicketTypes);
     } catch (err) {
       setPriceError(parseApiError(err, 'Ошибка сохранения цен'));
     } finally {
       setPriceSaving(false);
     }
-  }, [priceConfirm, upsertBasePrices, assignPricesToSlots, loadPricingData, eventId, eventTicketTypes, priceCurrency, loadPricePreview, allActiveSlots]);
+  }, [priceConfirm, upsertBasePrices, assignPricesToSlots, loadPricingData, eventId, eventTicketTypes, loadPricePreview, allActiveSlots]);
 
   // ── render ────────────────────────────────────────────────────────────────
 
@@ -1401,11 +1420,19 @@ export default function BookingSetupWorkbenchPage() {
                         onChange={(e) => {
                           const cur = e.target.value.toUpperCase();
                           setPriceCurrency(cur);
+                          for (const tt of eventTicketTypes) {
+                            const id = String(tt.id);
+                            const row = priceByType[id];
+                            if (row?.price !== '' && row?.price != null && row.currency !== cur) {
+                              priceEditsRef.current.add(id);
+                            }
+                          }
+                          setPriceDirtyTick((t) => t + 1);
                           setPriceByType((prev) => {
                             const next = { ...prev };
                             for (const tt of eventTicketTypes) {
                               const id = String(tt.id);
-                              next[id] = { ...(next[id] || {}), currency: normalizeCurrency(cur) };
+                              next[id] = { ...(next[id] || {}), currency: cur };
                             }
                             return next;
                           });

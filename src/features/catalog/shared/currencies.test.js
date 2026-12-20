@@ -14,7 +14,7 @@ describe('booking price currency', () => {
     const { DEFAULT_CURRENCY, normalizeCurrency } = await import('./currencies');
 
     expect(DEFAULT_CURRENCY).toBe(currency);
-    expect(normalizeCurrency('')).toBe(currency);
+    expect(normalizeCurrency('')).toBe('');
     expect(normalizeCurrency('eur')).toBe('EUR');
     expect(normalizeCurrency('rub')).toBe('RUB');
   });

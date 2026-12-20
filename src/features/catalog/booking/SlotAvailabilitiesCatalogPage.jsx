@@ -610,17 +610,20 @@ export default function SlotAvailabilitiesCatalog() {
           if (!payload.event) throw new Error('Выберите событие');
           if (!payload.slot_datetimes.length) throw new Error('Нет дат/времени для создания слотов');
 
+          const currency = normalizeCurrency(values.price_currency);
+          if (values.also_create_prices) {
+            if (!currency) throw new Error('Укажите трёхбуквенный код валюты');
+            if (!payload.ticket_types.length) {
+              throw new Error('Для автосоздания цен выберите хотя бы один тип билета');
+            }
+          }
           const resp = await eventSlotAvailabilitiesAPI.bulkCreate(payload);
           const result = resp?.data || null;
 
           if (values.also_create_prices) {
-            if (!payload.ticket_types.length) {
-              throw new Error('Для автосоздания цен выберите хотя бы один тип билета');
-            }
             const slot_ids = Array.isArray(result?.created_ids) ? result.created_ids : [];
             if (!slot_ids.length) throw new Error('Слоты не созданы — нечего прайсить');
 
-            const currency = normalizeCurrency(values.price_currency);
             const is_active = !!values.price_is_active;
 
             if ((values.price_mode || 'single') === 'per_type') {

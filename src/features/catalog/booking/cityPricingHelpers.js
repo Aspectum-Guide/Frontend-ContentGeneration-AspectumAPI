@@ -1,4 +1,4 @@
-import { normalizeCurrency, DEFAULT_CURRENCY } from '../shared/currencies';
+import { normalizeCurrency } from '../shared/currencies';
 import { filterTicketTypesForEvent, getEventLabel, getTicketTypeLabel } from '../shared/labels';
 import { isSlotBookable } from './bookingSetupPricingHelpers';
 
@@ -57,7 +57,7 @@ export function buildCityPriceRows({ events, ticketTypes, basePrices, slotsByEve
  * Map<rowKey, { price, currency? }> of rows the caller wants to submit.
  * Skips rows with a non-numeric/negative price (reported back as `skipped`).
  */
-export function collectCityBulkEntries(rows, entriesByKey, fallbackCurrency = DEFAULT_CURRENCY) {
+export function collectCityBulkEntries(rows, entriesByKey, fallbackCurrency = '') {
   const rowByKey = new Map((rows || []).map((r) => [r.key, r]));
   const entries = [];
   const skipped = [];
@@ -65,8 +65,10 @@ export function collectCityBulkEntries(rows, entriesByKey, fallbackCurrency = DE
   for (const [key, draft] of entriesByKey.entries()) {
     const row = rowByKey.get(key);
     if (!row) continue;
-    const price = Number(draft?.price);
-    if (!Number.isFinite(price) || price < 0) {
+    const rawPrice = draft?.price ?? row.savedBase?.base_price;
+    const price = Number(rawPrice);
+    const currency = normalizeCurrency(draft?.currency ?? row.savedBase?.currency ?? fallbackCurrency);
+    if (rawPrice == null || rawPrice === '' || !Number.isFinite(price) || price < 0 || !currency) {
       skipped.push(row);
       continue;
     }
@@ -74,7 +76,7 @@ export function collectCityBulkEntries(rows, entriesByKey, fallbackCurrency = DE
       event: row.eventId,
       ticket_type: row.ticketTypeId,
       base_price: price,
-      currency: normalizeCurrency(draft?.currency || fallbackCurrency),
+      currency,
       is_active: true,
     });
   }
