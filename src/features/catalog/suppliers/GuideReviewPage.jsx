@@ -40,6 +40,8 @@ function formatDuration(seconds) {
  * конфликте, «Опубликовать» / «Вернуть с комментарием», история с откатом,
  * переписка с партнёром. Звук после правки текста сам не меняется: языки с
  * пометкой «нужна переозвучка» экспонату можно переозвучить кнопкой.
+ * Своя запись партнёра (draft.own_audio) слушается здесь до одобрения — это тот
+ * же MP3, который при публикации станет дорожкой языка.
  */
 export default function GuideReviewPage() {
   const { draftId } = useParams();
@@ -137,6 +139,8 @@ export default function GuideReviewPage() {
   const current = chapters[Math.min(chapter, Math.max(0, chapters.length - 1))];
   const stale = guide.voicing_stale || [];
   const audio = guide.audio?.[lang];
+  const recordings = draft.own_audio || {};
+  const recording = recordings[lang];
   const title = pickText(guide.live?.title, 'ru') || 'Без названия';
 
   return (
@@ -227,13 +231,46 @@ export default function GuideReviewPage() {
                 >
                   {code.toUpperCase()}
                   {stale.includes(code) ? ' · нужна переозвучка' : ''}
+                  {recordings[code] ? ' · своя запись' : ''}
                 </button>
               ))}
             </div>
+            {recording ? (
+              <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 space-y-2">
+                <div className="text-sm font-semibold text-gray-900">
+                  Своя запись партнёра, на проверке
+                  <span className="ml-2 text-xs font-normal text-gray-500">
+                    {recording.name} · {formatDuration(recording.duration_seconds)}
+                  </span>
+                </div>
+                <audio controls preload="none" src={recording.url} className="w-full">
+                  <track kind="captions" />
+                </audio>
+                {chapters.length > 1 ? (
+                  <div className="text-xs text-gray-600 flex flex-wrap gap-x-3 gap-y-1">
+                    {chapters
+                      .filter((item) => recording.starts?.[item.id] != null)
+                      .map((item) => (
+                        <span key={item.id}>
+                          {chapters.indexOf(item) + 1}. {pickText(item.title, lang) || 'Глава'} с{' '}
+                          {formatDuration(recording.starts[item.id])}
+                        </span>
+                      ))}
+                  </div>
+                ) : null}
+                <div className="text-xs text-gray-500">
+                  После публикации эта запись станет звуком гида на этом языке. Прежний звук останется в медиатеке.
+                </div>
+              </div>
+            ) : null}
             {audio?.url ? (
-              <audio controls preload="none" src={audio.url} className="w-full">
-                <track kind="captions" />
-              </audio>
+              <div className="space-y-1">
+                {recording ? <div className="text-xs text-gray-500">Сейчас у гостей:</div> : null}
+                <audio controls preload="none" src={audio.url} className="w-full">
+                  <track kind="captions" />
+                </audio>
+                {audio.own ? <div className="text-xs text-gray-500">Гости слушают запись партнёра.</div> : null}
+              </div>
             ) : (
               <div className="text-xs text-gray-400">Звука на этом языке нет.</div>
             )}

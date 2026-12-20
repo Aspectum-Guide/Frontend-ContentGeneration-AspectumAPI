@@ -231,6 +231,7 @@ describe('гиды мест и экспонатов', () => {
     expect(guideUnitLabel('info.date')).toBe('Датировка');
     expect(guideUnitLabel('info.technique.en')).toBe('Материал и техника · EN');
     expect(guideUnitLabel('chapters.5f0c.text.de')).toBe('Глава: текст · DE');
+    expect(guideUnitLabel('audio.ru')).toBe('Своя запись · RU');
     expect(guideUnitLabel('chapters.5f0c.title.ru')).toBe('Глава: название · RU');
     expect(unitLabel('description.it')).toBe('Описание · IT');
     // Части предложений и страниц подписаны как раньше.

@@ -45,6 +45,7 @@ const GUIDE_FIELDS = {
   'info.technique': 'Материал и техника',
   'info.size': 'Размер, см',
   'info.inventory': 'Инвентарный номер',
+  audio: 'Своя запись',
 };
 
 export const isGuideUnit = (unit) => typeof unit === 'string' && unit.includes('.');
