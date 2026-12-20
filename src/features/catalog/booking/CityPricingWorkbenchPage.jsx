@@ -6,7 +6,7 @@ import { FormLabel, Alert, BulkActionModal, Button, Checkbox, DataTableSurface, 
 import { parseApiError } from '../../../utils/apiError';
 import { loadReferenceEventsForCity } from '../shared/bookingOptions';
 import TicketTypeSelect from '../shared/components/TicketTypeSelect';
-import { CURRENCIES, DEFAULT_CURRENCY, normalizeCurrency } from '../shared/currencies';
+import { CURRENCIES, normalizeCurrency } from '../shared/currencies';
 import { getCityLabel } from '../shared/labels';
 import { normalizeListResponse } from '../shared/normalize';
 import { getPriceRowStatus, priceStatusClass } from './bookingSetupPricingHelpers';
@@ -136,18 +136,17 @@ export default function CityPricingWorkbenchPage() {
     const { entries, skipped } = collectCityBulkEntries(
       rows,
       draftByKey,
-      ruMode ? 'RUB' : DEFAULT_CURRENCY,
+      ruMode ? 'RUB' : '',
     );
-    if (!entries.length) {
-      setSaveError('Нет корректных цен для сохранения (проверьте значения)');
+    if (skipped.length || !entries.length) {
+      setSaveError('Проверьте цену и валюту в изменённых строках');
       setSavingAll(false);
       return;
     }
     try {
       const { data } = await eventTicketTypePricesAPI.bulkUpsert({ entries });
       setSaveNotice(
-        `Создано: ${data?.created_count ?? 0}, обновлено: ${data?.updated_count ?? 0}`
-        + (skipped.length ? `, пропущено (некорректная цена): ${skipped.length}` : ''),
+        `Создано: ${data?.created_count ?? 0}, обновлено: ${data?.updated_count ?? 0}`,
       );
       setDraftByKey(new Map());
       await loadCityData();
@@ -161,9 +160,9 @@ export default function CityPricingWorkbenchPage() {
   const handleBulkApply = async ({ price, currency }) => {
     const draft = { price, currency: ruMode ? 'RUB' : currency };
     const entriesByKey = new Map([...selectedKeys].map((key) => [key, draft]));
-    const { entries } = collectCityBulkEntries(rows, entriesByKey, ruMode ? 'RUB' : DEFAULT_CURRENCY);
+    const { entries } = collectCityBulkEntries(rows, entriesByKey, ruMode ? 'RUB' : '');
     if (!entries.length) {
-      throw new Error('Укажите корректную цену');
+      throw new Error('Укажите корректную цену и валюту');
     }
     const { data } = await eventTicketTypePricesAPI.bulkUpsert({ entries });
     setSelectedKeys(new Set());
@@ -272,9 +271,7 @@ export default function CityPricingWorkbenchPage() {
                   savedBase: row.savedBase,
                   isDirty,
                 });
-                const rowCurrency = draft.currency
-                  || row.savedBase?.currency
-                  || (ruMode ? 'RUB' : DEFAULT_CURRENCY);
+                const rowCurrency = normalizeCurrency(draft.currency ?? row.savedBase?.currency ?? (ruMode ? 'RUB' : ''));
                 const currencyWarning = ruMode && row.savedBase && normalizeCurrency(row.savedBase.currency) !== 'RUB';
                 return (
                   <tr key={row.key} className={selectedKeys.has(row.key) ? 'bg-aspectum-primary-soft' : 'hover:bg-aspectum-surface-muted'}>
@@ -300,9 +297,11 @@ export default function CityPricingWorkbenchPage() {
                     </td>
                     <td className="px-3 py-2">
                       {ruMode ? (
-                        <span className="text-xs text-aspectum-text-muted">RUB</span>
+                        <span className="text-xs text-aspectum-text-muted">{rowCurrency || '—'}</span>
                       ) : (
                         <Select className="w-20" value={rowCurrency} onChange={(e) => setDraft(row.key, { currency: e.target.value })}>
+                          <option value="">Валюта</option>
+                          {rowCurrency && !CURRENCIES.includes(rowCurrency) && <option value={rowCurrency}>{rowCurrency}</option>}
                           {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
                         </Select>
                       )}
@@ -324,7 +323,7 @@ export default function CityPricingWorkbenchPage() {
         open={bulkModalOpen}
         onClose={() => setBulkModalOpen(false)}
         title={`Применить цену к выбранным (${selectedKeys.size})`}
-        initialValues={{ price: '', currency: ruMode ? 'RUB' : DEFAULT_CURRENCY }}
+        initialValues={{ price: '', currency: ruMode ? 'RUB' : '' }}
         submitLabel="Применить"
         onSubmit={handleBulkApply}
         renderFields={({ values, setValues, error }) => (
@@ -347,8 +346,10 @@ export default function CityPricingWorkbenchPage() {
                 ) : (
                   <Select
                     value={values.currency}
+                    required
                     onChange={(e) => setValues((p) => ({ ...p, currency: e.target.value }))}
                   >
+                    <option value="">Выберите валюту</option>
                     {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
                   </Select>
                 )}

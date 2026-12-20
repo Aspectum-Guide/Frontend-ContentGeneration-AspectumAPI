@@ -84,11 +84,16 @@ export default function BasePricesCatalogPage() {
   const handleSave = async (e) => {
     e?.preventDefault();
     if (!editing) return;
+    const currency = normalizeCurrency(editing.currency);
+    if (!currency) {
+      setSaveError('Укажите трёхбуквенный код валюты');
+      return;
+    }
     const payload = {
       event: editing.event || null,
       ticket_type: editing.ticket_type || null,
       base_price: Number(editing.base_price) || 0,
-      currency: normalizeCurrency(editing.currency),
+      currency,
       is_active: !!editing.is_active,
     };
     try {
