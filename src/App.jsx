@@ -70,6 +70,8 @@ const AppleCodesCatalog = lazyPage(() => import('./pages/catalog/AppleCodesCatal
 const ActivationCodesCatalog = lazyPage(() => import('./pages/catalog/ActivationCodesCatalog'));
 const PartnersCatalog = lazyPage(() => import('./pages/catalog/PartnersCatalog'));
 const PartnerDetail = lazyPage(() => import('./pages/catalog/PartnerDetail'));
+const PartnerApplications = lazyPage(() => import('./pages/catalog/PartnerApplications'));
+const PartnerIntegrationRequests = lazyPage(() => import('./pages/catalog/PartnerIntegrationRequests'));
 const SuppliersCatalog = lazyPage(() => import('./pages/catalog/SuppliersCatalog'));
 const SupplierTourReview = lazyPage(() => import('./pages/catalog/SupplierTourReview'));
 const SupplierPageReview = lazyPage(() => import('./pages/catalog/SupplierPageReview'));
@@ -282,6 +284,14 @@ const allRoutes = [
   {
     path: '/catalog/partners/:partnerId',
     element: <ProtectedRoute><ErrorBoundary><PartnerDetail /></ErrorBoundary></ProtectedRoute>,
+  },
+  {
+    path: '/catalog/partner-applications',
+    element: <ProtectedRoute><ErrorBoundary><PartnerApplications /></ErrorBoundary></ProtectedRoute>,
+  },
+  {
+    path: '/catalog/partner-integrations',
+    element: <ProtectedRoute><ErrorBoundary><PartnerIntegrationRequests /></ErrorBoundary></ProtectedRoute>,
   },
   {
     path: '/catalog/suppliers',

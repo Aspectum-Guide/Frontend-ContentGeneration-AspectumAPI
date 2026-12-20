@@ -46,5 +46,10 @@ describe('nav config', () => {
     expect(pageTitleFor('/catalog/events/orphans')).toBe('Ивенты без города');
     expect(pageTitleFor('/tasks/audio-queue')).toBe('Очередь озвучки');
     expect(pageTitleFor('/unknown')).toBe('Aspectum Admin');
+    expect(pageTitleFor('/catalog/partner-applications')).toBe('Заявки на организацию');
+    expect(pageTitleFor('/catalog/partner-integrations')).toBe('Заявки на подключение');
+    // «Партнёры» не подсвечиваются на соседних страницах заявок.
+    expect(isNavItemActive('/catalog/partner-applications', { to: '/catalog/partners' })).toBe(false);
+    expect(findActiveGroupId('/catalog/partner-integrations')).toBe('subscriptions');
   });
 });

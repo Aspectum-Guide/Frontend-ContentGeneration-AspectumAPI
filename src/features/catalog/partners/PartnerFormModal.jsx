@@ -7,6 +7,8 @@ import FormErrorAlert from '../shared/components/FormErrorAlert';
 import { agentPatch, agentValues, supportsAgents } from './agent';
 import AgentFields from './AgentFields';
 import { LEGAL_FORMS, PARTNER_STATUSES, UNLIMITED_MONTHS } from './partnerFormat';
+import { CabinetTermsFields, RequisitesFields } from './PartnerTermsFields';
+import { supportsTerms, termsPayload, termsValues } from './partnerTerms';
 
 function emptyPartner() {
   return {
@@ -27,6 +29,7 @@ function emptyPartner() {
 export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
   const [values, setValues] = useState(emptyPartner());
   const [agent, setAgent] = useState(agentValues(null));
+  const [terms, setTerms] = useState(termsValues(null));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
@@ -39,11 +42,14 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
       commission_percent: partner.commission_percent ?? '',
     } : emptyPartner());
     setAgent(agentValues(partner));
+    setTerms(termsValues(partner));
   }, [open, partner]);
 
   // Новый партнёр: поля агента показываем всегда (сервер их примет или
   // проигнорирует); у старой карточки — только если сервер их отдаёт.
   const agentFields = !partner?.id || supportsAgents(partner);
+  // Так же условия кабинета и реквизиты: доля с продаж, тип, выплаты, банк.
+  const termsFields = !partner?.id || supportsTerms(partner);
 
   const set = (key) => (e) => setValues((prev) => ({ ...prev, [key]: e.target.value }));
   const unlimited = Number(values.attribution_months) >= UNLIMITED_MONTHS;
@@ -64,6 +70,7 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
       inn: (values.inn || '').trim(),
       notes: values.notes || '',
       ...(agentFields ? agentPatch(partner, agent) : {}),
+      ...(termsFields ? termsPayload(terms) : {}),
     };
     try {
       setSaving(true);
@@ -121,6 +128,8 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
           </Field>
         </div>
 
+        {termsFields && <CabinetTermsFields partner={partner} values={terms} onChange={setTerms} />}
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <Field label="Форма" hint="От неё зависит, как платить комиссию">
             <select
@@ -139,6 +148,8 @@ export default function PartnerFormModal({ open, partner, onClose, onSaved }) {
             <TextInput value={values.inn} onChange={set('inn')} maxLength={12} inputMode="numeric" />
           </Field>
         </div>
+
+        {termsFields && <RequisitesFields values={terms} onChange={setTerms} />}
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <Field label="Контактное лицо">

@@ -6,6 +6,7 @@ import {
   partnerPagesAdminAPI,
   partnerThreadsAPI,
   partnerToursAdminAPI,
+  partnersAdminAPI,
 } from './partners';
 
 afterEach(() => {
@@ -126,5 +127,27 @@ describe('partnerGuidesAdminAPI и переписка', () => {
     await partnerThreadsAPI.list({ unanswered: 1 });
 
     expect(get).toHaveBeenCalledWith('/partners/admin/threads/', { params: { unanswered: 1 } });
+  });
+});
+
+describe('partnersAdminAPI — заявки из кабинета и сотрудники', () => {
+  it('заявки на организацию и на подключение, роль и места сотрудника', async () => {
+    const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { results: [] } });
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: {} });
+    const patch = vi.spyOn(apiClient, 'patch').mockResolvedValue({ data: {} });
+
+    await partnersAdminAPI.applications({ status: 'new', page: 2 });
+    await partnersAdminAPI.approveApplication('a1');
+    await partnersAdminAPI.rejectApplication('a1', 'Нужны реквизиты');
+    await partnersAdminAPI.integrationRequests({ status: 'open' });
+    await partnersAdminAPI.updateIntegrationRequest('r1', { status: 'connected', note: 'Готово' });
+    await partnersAdminAPI.updateMember('p1', 'm1', { role: 'guide', places: ['e1'] });
+
+    expect(get).toHaveBeenNthCalledWith(1, '/partners/admin/applications/', { params: { status: 'new', page: 2 } });
+    expect(get).toHaveBeenNthCalledWith(2, '/partners/admin/integration-requests/', { params: { status: 'open' } });
+    expect(post).toHaveBeenNthCalledWith(1, '/partners/admin/applications/a1/approve/', {});
+    expect(post).toHaveBeenNthCalledWith(2, '/partners/admin/applications/a1/reject/', { note: 'Нужны реквизиты' });
+    expect(patch).toHaveBeenNthCalledWith(1, '/partners/admin/integration-requests/r1/', { status: 'connected', note: 'Готово' });
+    expect(patch).toHaveBeenNthCalledWith(2, '/partners/p1/team/m1/', { role: 'guide', places: ['e1'] });
   });
 });

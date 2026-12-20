@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { StatusBadge } from '@aspectum/admin-ui-web';
 import { partnersAdminAPI } from '../../../api/partners';
 import Layout from '../../../components/Layout';
@@ -24,6 +24,8 @@ export default function PartnersCatalogPage() {
   const [search, setSearch] = useState('');
   const [creating, setCreating] = useState(false);
   const [onlyRequests, setOnlyRequests] = useState(false);
+  // Заявки из кабинета, которые ждут нас: новые организации и подключения систем бронирования.
+  const [inbox, setInbox] = useState({ applications: 0, integrations: 0 });
 
   const load = useCallback(async () => {
     try {
@@ -43,6 +45,22 @@ export default function PartnersCatalogPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useEffect(() => {
+    let alive = true;
+    // Старый сервер без этих списков — плашки просто нет.
+    Promise.all([
+      partnersAdminAPI.applications({ status: 'new', page_size: 1 }).catch(() => null),
+      partnersAdminAPI.integrationRequests({ status: 'open', page_size: 1 }).catch(() => null),
+    ]).then(([applications, integrations]) => {
+      if (!alive) return;
+      setInbox({
+        applications: Number(applications?.data?.count) || 0,
+        integrations: Number(integrations?.data?.count) || 0,
+      });
+    });
+    return () => { alive = false; };
+  }, []);
 
   useEffect(() => {
     setMobileActions([{ id: 'create-partner', label: 'Новый партнёр', onClick: () => setCreating(true), variant: 'primary' }]);
@@ -133,6 +151,21 @@ export default function PartnersCatalogPage() {
         createLabel="Новый партнёр"
         onCreate={() => setCreating(true)}
       />
+
+      {(inbox.applications > 0 || inbox.integrations > 0) && (
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          {inbox.applications > 0 && (
+            <Link to="/catalog/partner-applications" className="font-medium underline">
+              Новых заявок на организацию: {inbox.applications}
+            </Link>
+          )}
+          {inbox.integrations > 0 && (
+            <Link to="/catalog/partner-integrations" className="font-medium underline">
+              Открытых заявок на подключение: {inbox.integrations}
+            </Link>
+          )}
+        </div>
+      )}
 
       {openRequests > 0 && (
         <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">

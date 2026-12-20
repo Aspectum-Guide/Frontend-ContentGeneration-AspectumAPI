@@ -54,6 +54,8 @@ export const SUBSCRIPTION_CATALOG_SECTION = {
     { to: '/catalog/activation-codes', title: 'Коды активации', description: 'CRUD и массовая генерация кодов', icon: '🔐' },
     { to: '/catalog/apple-codes', title: 'Коды Apple', description: 'Коды App Store для iPhone (глобальная версия): продукты, предложения, партии', icon: '🍏' },
     { to: '/catalog/partners', title: 'Партнёры', description: 'Партнёры, их коды, клиенты, покупки и комиссия', icon: '🤝' },
+    { to: '/catalog/partner-applications', title: 'Заявки на организацию', description: 'Новые организации из кабинета партнёра: одобрить или отклонить', icon: '📝' },
+    { to: '/catalog/partner-integrations', title: 'Заявки на подключение', description: 'Подключение систем бронирования партнёров: статус и ответ', icon: '🔌' },
     { to: '/catalog/code-usage-logs', title: 'Логи активации', description: 'Журнал использования кодов (read-only)', icon: '📜' },
     { to: '/catalog/user-subscriptions', title: 'Подписки пользователей', description: 'Поиск по email, выдача/отзыв доступа', icon: '👤' },
     { to: '/catalog/city-subscriptions', title: 'Все подписки на города', description: 'Глобальный список CitySubscription', icon: '🏙️' },

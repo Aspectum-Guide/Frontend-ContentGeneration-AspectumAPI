@@ -9,11 +9,14 @@ export const partnersAdminAPI = {
   /** Партнёры, которых подключил агент (?recruited_by=). */
   listRecruited: (agentId) => apiClient.get('/partners/admin/partners/', { params: { recruited_by: agentId } }),
   // lang — язык готового текста приглашения: ru, en, it, fr, de, es;
-  // role — manager (кабинет целиком) или staff (сотрудник на входе: только гости и сканер).
+  // role — manager (владелец), editor, accountant, staff (контролёр) или guide.
   invite: (id, email, lang = 'ru', role = 'manager') =>
     apiClient.post(`/partners/admin/partners/${id}/invite/`, { email, lang, role }),
   revokeMember: (id, memberId) =>
     apiClient.post(`/partners/admin/partners/${id}/members/${memberId}/revoke/`),
+  // Роль сотрудника и места, которыми он ограничен ({ role?, places?: [id места] }; пусто — все места).
+  // Тот же адрес, что у владельца в кабинете; сотрудникам Аспектума можно и назначить владельца.
+  updateMember: (id, memberId, data) => apiClient.patch(`/partners/${id}/team/${memberId}/`, data),
   // Экскурсии партнёра: по ним его сотрудники видят брони и отмечают гостей в приложении «Аспектум Партнёр».
   events: (id) => apiClient.get(`/partners/admin/partners/${id}/events/`),
   addEvent: (id, eventId) => apiClient.post(`/partners/admin/partners/${id}/events/`, { event: eventId }),
@@ -33,6 +36,16 @@ export const partnersAdminAPI = {
   closeCodeRequest: (id, body) => apiClient.post(`/partners/admin/code-requests/${id}/close/`, body),
   syncRuns: () => apiClient.get('/partners/admin/ledger/sync/'),
   syncNow: () => apiClient.post('/partners/admin/ledger/sync/'),
+  // Заявки на новую организацию из кабинета: ?status=new|approved|rejected&page=&page_size=.
+  // Ответ: { count, page, page_size, results, counts: { new, approved, rejected } }.
+  // Одобрить — заводится партнёр, заявитель становится владельцем; отклонить — note видит заявитель.
+  applications: (params) => apiClient.get('/partners/admin/applications/', { params }),
+  approveApplication: (id) => apiClient.post(`/partners/admin/applications/${id}/approve/`, {}),
+  rejectApplication: (id, note) => apiClient.post(`/partners/admin/applications/${id}/reject/`, { note }),
+  // Заявки на подключение систем бронирования: ?status=open|new|in_progress|connected|declined&partner=&page=.
+  // PATCH { status?, note? } — note партнёр видит в кабинете.
+  integrationRequests: (params) => apiClient.get('/partners/admin/integration-requests/', { params }),
+  updateIntegrationRequest: (id, data) => apiClient.patch(`/partners/admin/integration-requests/${id}/`, data),
 };
 
 export const partnerReportsAPI = {

@@ -1,8 +1,8 @@
 import {
   ArrowLeftRight, AudioLines, BadgeDollarSign, BookOpen, Building2, CalendarCheck, CalendarDays,
-  ChartColumn, ChartLine, ClipboardCheck, Download, FileText, FlaskConical, FolderKanban, Globe,
+  ChartColumn, ChartLine, ClipboardCheck, ClipboardList, Download, FileText, FlaskConical, FolderKanban, Globe,
   Headphones, Image, Images, KeyRound, Layers, LifeBuoy, Library, List, ListChecks, ListTodo,
-  MapPin, MapPinOff, MessageSquareText, Mic, ScrollText, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles,
+  MapPin, MapPinOff, MessageSquareText, Mic, Plug, ScrollText, ShieldCheck, SlidersHorizontal, Smartphone, Sparkles,
   Table, Tags, Ticket, UserCheck, UserCog, Users, Handshake,
 } from 'lucide-react';
 import { isRuContour, runtimeConfig } from './runtime';
@@ -92,6 +92,8 @@ export const NAV_GROUPS = [
       { label: 'Коды активации', to: '/catalog/activation-codes', icon: KeyRound },
       { label: 'Коды Apple', to: '/catalog/apple-codes', icon: Smartphone },
       { label: 'Партнёры', to: '/catalog/partners', icon: Handshake },
+      { label: 'Заявки на организацию', to: '/catalog/partner-applications', icon: ClipboardList },
+      { label: 'Заявки на подключение', to: '/catalog/partner-integrations', icon: Plug },
       { label: 'Логи активации', to: '/catalog/code-usage-logs', icon: ScrollText },
       { label: 'Подписки пользователей', to: '/catalog/user-subscriptions', icon: UserCheck },
       { label: 'Все подписки на города', to: '/catalog/city-subscriptions', icon: Globe },
@@ -160,6 +162,8 @@ export const PAGE_TITLES = [
   { startsWith: '/catalog/users', title: 'Управление пользователями' },
   { startsWith: '/catalog/suppliers', title: 'Модерация партнёров' },
   { startsWith: '/catalog/partners', title: 'Партнёры' },
+  { startsWith: '/catalog/partner-applications', title: 'Заявки на организацию' },
+  { startsWith: '/catalog/partner-integrations', title: 'Заявки на подключение' },
   { startsWith: '/catalog/ticket-types', title: 'Справочник типов билетов' },
   { startsWith: '/catalog/slot-availabilities', title: 'Справочник слотов (доступность)' },
   { startsWith: '/catalog/ticket-prices', title: 'Справочник цен билетов' },

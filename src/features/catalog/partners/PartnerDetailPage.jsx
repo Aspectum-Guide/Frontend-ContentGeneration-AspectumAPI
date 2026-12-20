@@ -17,23 +17,23 @@ import CodeRequestsPanel from './CodeRequestsPanel';
 import NpdStatusPanel from './NpdStatusPanel';
 import PartnerEventsTab from './PartnerEventsTab';
 import PartnerLinksTab from './PartnerLinksTab';
+import PartnerMembersTab from './PartnerMembersTab';
 import PartnerPayoutsTab from './PartnerPayoutsTab';
-import { PARTNER_LANGS } from './partnerLangs';
 import TypeSelect from './TypeSelect';
 import PartnerFormModal from './PartnerFormModal';
 import RecruitedPartnersPanel from './RecruitedPartnersPanel';
 import { formatPercent, isAgent, supportsAgents } from './agent';
 import {
-  MEMBER_ROLE_LABELS,
-  MEMBER_ROLES,
-  MEMBER_STATUS_LABELS,
   PARTNER_STATUSES,
+  capabilitiesText,
   downloadBlob,
   formatAttributionMonths,
   formatDate,
   formatMoney,
   legalFormLabel,
+  payoutScheduleLabel,
 } from './partnerFormat';
+import { supportsTerms } from './partnerTerms';
 
 const TABS = [
   { key: 'report', label: 'Отчёт' },
@@ -393,136 +393,6 @@ function CodesTab({ partnerId }) {
   );
 }
 
-function MembersTab({ partner, onChanged }) {
-  const [email, setEmail] = useState('');
-  // Язык готового текста приглашения — язык партнёра.
-  const [inviteLang, setInviteLang] = useState('ru');
-  const [inviteRole, setInviteRole] = useState('manager');
-  const [inviteText, setInviteText] = useState('');
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-  const members = partner.members || [];
-
-  const invite = async (e) => {
-    e.preventDefault();
-    try {
-      setBusy(true);
-      setError(null);
-      const response = await partnersAdminAPI.invite(partner.id, email.trim(), inviteLang, inviteRole);
-      setInviteText(response.data.invite_text);
-      setEmail('');
-      onChanged();
-    } catch (err) {
-      setError(parseApiError(err, 'Не удалось пригласить'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const revoke = async (member) => {
-    if (!window.confirm(`Отозвать доступ ${member.email}?`)) return;
-    try {
-      await partnersAdminAPI.revokeMember(partner.id, member.id);
-      onChanged();
-    } catch (err) {
-      setError(parseApiError(err, 'Не удалось отозвать доступ'));
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      <FormErrorAlert message={error} />
-      <form onSubmit={invite} className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4 space-y-3">
-        <div className="text-sm font-medium text-aspectum-text-strong">Предоставить доступ к кабинету</div>
-        <p className="text-xs text-aspectum-text-subtle">
-          Доступ получит пользователь, который войдёт в Аспектум с этим адресом электронной почты и подтвердит его.
-          Если учётная запись уже существует, доступ предоставляется сразу. Приглашение отправляется вручную: ниже
-          появится готовый текст. Кабинет — в приложении Аспектум: «Прочее» → «Кабинет партнёра».
-          Контролёров администратор партнёра может добавить самостоятельно (Профиль → Сотрудники).
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="manager@partner.ru"
-            className="flex-1 min-w-[16rem] px-3 py-2 border border-aspectum-border rounded-lg text-sm"
-          />
-          <select
-            value={inviteRole}
-            onChange={(e) => setInviteRole(e.target.value)}
-            title={MEMBER_ROLES.find((role) => role.value === inviteRole)?.hint}
-            className="px-3 py-2 border border-aspectum-border rounded-lg text-sm"
-          >
-            {MEMBER_ROLES.map((role) => (
-              <option key={role.value} value={role.value}>{role.label}</option>
-            ))}
-          </select>
-          <select
-            value={inviteLang}
-            onChange={(e) => setInviteLang(e.target.value)}
-            title="Язык текста приглашения"
-            className="px-3 py-2 border border-aspectum-border rounded-lg text-sm"
-          >
-            {PARTNER_LANGS.map((lang) => (
-              <option key={lang.value} value={lang.value}>{lang.label}</option>
-            ))}
-          </select>
-          <button type="submit" className={PRIMARY} disabled={busy}>Пригласить</button>
-        </div>
-        <p className="text-xs text-aspectum-text-subtle">
-          {MEMBER_ROLES.find((role) => role.value === inviteRole)?.label}: {MEMBER_ROLES.find((role) => role.value === inviteRole)?.hint}.
-        </p>
-        {inviteText && (
-          <div className="rounded-lg bg-aspectum-surface-muted border border-aspectum-border p-3 text-sm space-y-2">
-            <div className="whitespace-pre-wrap">{inviteText}</div>
-            <button type="button" className={BUTTON} onClick={() => navigator.clipboard?.writeText(inviteText)}>
-              Скопировать текст
-            </button>
-          </div>
-        )}
-      </form>
-
-      <div className="rounded-xl border border-aspectum-border bg-aspectum-surface p-4">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-aspectum-text-subtle">
-              <th className="py-1 pr-3">Почта</th>
-              <th className="py-1 pr-3">Роль</th>
-              <th className="py-1 pr-3">Статус</th>
-              <th className="py-1 pr-3">Приглашён</th>
-              <th className="py-1 pr-3">Вошёл</th>
-              <th className="py-1" />
-            </tr>
-          </thead>
-          <tbody>
-            {members.map((member) => (
-              <tr key={member.id} className="border-t border-aspectum-border-subtle">
-                <td className="py-1 pr-3">{member.email}</td>
-                <td className="py-1 pr-3">{MEMBER_ROLE_LABELS[member.role] || MEMBER_ROLE_LABELS.manager}</td>
-                <td className="py-1 pr-3">{MEMBER_STATUS_LABELS[member.status] || member.status}</td>
-                <td className="py-1 pr-3">{formatDate(member.created_at)}</td>
-                <td className="py-1 pr-3">{member.accepted_at ? formatDate(member.accepted_at) : '—'}</td>
-                <td className="py-1 text-right">
-                  {member.status !== 'revoked' && (
-                    <button type="button" className="text-xs text-aspectum-danger-strong hover:underline" onClick={() => revoke(member)}>
-                      Отозвать
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {!members.length && (
-              <tr><td colSpan={6} className="py-2 text-aspectum-text-subtle">Доступ к кабинету пока не предоставлен.</td></tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
 function rublesToMinor(value) {
   const normalized = String(value || '').replace(/\s/g, '').replace(',', '.');
   if (!normalized) return null;
@@ -677,6 +547,21 @@ function ReviewTab({ partnerId }) {
   );
 }
 
+// Тип организации (заданный или определённый автоматически), доля сервиса с продаж и выплаты.
+function TermsLine({ partner }) {
+  const explicit = Array.isArray(partner.capabilities) && partner.capabilities.length > 0;
+  const kinds = capabilitiesText(explicit ? partner.capabilities : partner.effective_capabilities, { inline: true });
+  return (
+    <p className="mt-1 text-sm text-aspectum-text-subtle">
+      {[
+        `Тип: ${kinds || 'не определён'}${explicit ? '' : ' (определён автоматически)'}`,
+        `доля сервиса с продаж ${partner.sales_fee_percent ? formatPercent(partner.sales_fee_percent) : 'не задана'}`,
+        `выплаты: ${String(payoutScheduleLabel(partner.payout_schedule)).toLowerCase()}`,
+      ].join(' · ')}
+    </p>
+  );
+}
+
 export default function PartnerDetailPage() {
   const { partnerId } = useParams();
   const [partner, setPartner] = useState(null);
@@ -723,6 +608,7 @@ export default function PartnerDetailPage() {
                 {' '}· клиентов {partner.clients_count} · кодов {partner.codes_count}
                 {' '}· экскурсий {(partner.events || []).length}
               </p>
+              {supportsTerms(partner) ? <TermsLine partner={partner} /> : null}
               {supportsAgents(partner) && (partner.city_name || partner.recruited_by_id || isAgent(partner)) ? (
                 <p className="mt-1 text-sm text-aspectum-text-subtle">
                   {[
@@ -769,7 +655,7 @@ export default function PartnerDetailPage() {
           {tab === 'codes' && <CodesTab partnerId={partner.id} />}
           {linksEnabled && tab === 'links' && <PartnerLinksTab partnerId={partner.id} />}
           {tab === 'events' && <PartnerEventsTab partner={partner} onChanged={load} />}
-          {tab === 'members' && <MembersTab partner={partner} onChanged={load} />}
+          {tab === 'members' && <PartnerMembersTab partner={partner} onChanged={load} />}
           {tab === 'review' && <ReviewTab partnerId={partner.id} />}
 
           <PartnerFormModal
